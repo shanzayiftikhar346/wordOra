@@ -1,0 +1,160 @@
+
+/* Reset Vite default styles */
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  padding: 0;
+  text-align: left;
+}
+
+* {
+  box-sizing: border-box;
+}
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+/* Main page with background image */
+.login-page {
+  width: 800px;
+  height: 400px;
+  margin: 0 auto;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 24px;
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+/* Login card */
+.login-card {
+  width: 45%;
+  max-width: 380px;
+  height: 350px;
+  background-color: white;
+  padding: 25px;
+  border-radius: 18px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.20);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Login heading */
+.login-card h1 {
+  font-size: 27px;
+  color: #252544;
+  margin-bottom: 6px;
+}
+
+/* Welcome subtitle */
+.login-subtitle {
+  font-size: 13px;
+  color: #777;
+  margin-bottom: 18px;
+}
+
+/* Form labels */
+.login-card label {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 6px;
+}
+
+/* Input fields */
+.login-card input {
+  width: 100%;
+  padding: 9px;
+  margin-bottom: 13px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  font-size: 13px;
+  outline: none;
+}
+
+/* Input focus effect */
+.login-card input:focus {
+  border-color: #6c63ff;
+  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.15);
+}
+
+/* Login button */
+.login-card button {
+  height: 38px;
+  width: 100%;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 10px;
+  margin-bottom: 12px;
+}
+
+.login-card button:hover {
+  background: #1e40af;
+}
+
+/* Footer */
+.login-footer {
+  font-size: 12px;
+  color: #777;
+  text-align: center;
+  margin: 0;
+}
+
+/* Sign up link */
+.login-card a {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.login-card a:hover {
+  text-decoration: underline;
+}
+
+/* Mobile layout */
+@media (max-width: 768px) {
+  .login-page {
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .login-card {
+    max-width: 440px;
+    padding: 30px 24px;
+     width: 50%;
+      max-width: 440px;
+  }
+}
+.login-illustration {
+  width: 45%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login-illustration img {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  object-fit: contain;
+}
