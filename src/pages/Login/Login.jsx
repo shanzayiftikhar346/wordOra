@@ -1,6 +1,5 @@
-
-import loginImage from './assets/loginback.png';
-import illustration from './assets/illus.png';
+import loginImage from '../../assets/loginback.png';
+import illustration from '../../assets/illus.png';
 function Login() {
   return (
    <div className="login-wrapper">
