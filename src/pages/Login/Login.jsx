@@ -1,11 +1,10 @@
-
 import { useState } from 'react';
 import { Eye, EyeOff, Mail, Lock, ArrowRight } from 'lucide-react';
 
-import illustration from './assets/illus.png';
-import loginimg from './assets/loginback.png';
-import './Login.css';
+import illustration from '../../assets/illus.png';
+import loginimg from '../../assets/loginback.png';
 
+import './Login.css';
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -33,7 +32,7 @@ function Login() {
       return;
     }
 
-    if (!/\S+@\S+\.\S+/.test(email)) {
+   if (!/\S+@\S+\.\S+/.test(email)) {
       setError('Please enter a valid email address.');
       return;
     }
