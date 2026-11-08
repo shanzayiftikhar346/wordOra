@@ -83,6 +83,7 @@
   font-size: 40px;
   font-weight: bold;
   box-shadow: 5px 7px 12px rgba(0, 60, 150, 0.25);
+  margin-bottom: 7px;
 }
 
 .brand h1 {
@@ -95,6 +96,7 @@
   color: #60708e;
   font-size: 12px;
   margin-top: 0px;
+  margin-bottom: 5px;
 }
 
 /* Welcome text */
@@ -106,7 +108,7 @@
 .welcome-text h2 {
   font-size: 25px;
   color: #102957;
-  margin-bottom: 5px;
+  margin-bottom: 0px;
 }
 
 .welcome-text p {
