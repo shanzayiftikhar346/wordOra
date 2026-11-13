@@ -44,3 +44,18 @@ export function makeDoc(template, title) {
     openedAt: now,
   };
 }
+export function listDocs() {
+  return loadDocs() || [];
+}
+
+export function createDoc(template) {
+  const doc = makeDoc(template);
+  saveDocs([doc, ...listDocs()]);
+  return doc;
+}
+
+export function createDocFromImport({ title, content, type = 'Imported' }) {
+  const doc = makeDoc({ id: 'import', name: title, type, content }, title);
+  saveDocs([doc, ...listDocs()]);
+  return doc;
+}

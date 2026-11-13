@@ -25,3 +25,16 @@ export function getInitials(name) {
       .join('') || 'U'
   );
 }
+export function htmlToText(html) {
+  const withBreaks = (html || '').replace(
+    /<\/(p|h[1-6]|li|tr|div)>|<br\s*\/?>/gi,
+    '\n'
+  );
+  const parsed = new DOMParser().parseFromString(withBreaks, 'text/html');
+  return parsed.body.textContent.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export function countWords(text) {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}

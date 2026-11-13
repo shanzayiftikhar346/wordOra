@@ -181,4 +181,68 @@ export const templates = [
       `<p style="margin:0 0 8px;color:#555">[Project or date]</p>
        <p>☐ Task one<br>☐ Task two<br>☐ Task three<br>☐ Task four<br>☐ Task five</p>`,
   },
+    {
+    id: 'welcome',
+    name: 'Welcome to WordOra',
+    type: 'Document',
+    featured: false,
+    content:
+      title('Welcome to WordOra') +
+      `<p>This is your new document. Here are a few things to try:</p>
+       <ul><li>Format text with the toolbar.</li><li>Open the <b>File</b> tab to save, print or export.</li><li>Find all your documents on the dashboard.</li></ul>
+       <p>Delete this text and start writing.</p>`,
+  },
+  {
+    id: 'single-spaced',
+    name: 'Single Spaced',
+    type: 'Document',
+    featured: false,
+    content: `<p style="margin:0;line-height:1">Start typing here. This document uses single line spacing with no extra space between paragraphs.</p>
+      <p style="margin:0;line-height:1"><br></p>`,
+  },
+  {
+    id: 'calendar',
+    name: 'Snapshot Calendar',
+    type: 'Document',
+    featured: false,
+    content: (() => {
+      const cell =
+        'border:1px solid #bbb;padding:10px 4px;height:54px;vertical-align:top;font-size:13px';
+      const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      let rows = '';
+      let day = 1;
+      for (let r = 0; r < 5; r += 1) {
+        rows += '<tr>';
+        for (let c = 0; c < 7; c += 1) {
+          rows += `<td style="${cell}">${day <= 30 ? day : ''}</td>`;
+          day += 1;
+        }
+        rows += '</tr>';
+      }
+      const head = names
+        .map((n) => `<th style="${th};text-align:center">${n}</th>`)
+        .join('');
+      return (
+        title('Month Year', 'center') +
+        `<table style="width:100%;border-collapse:collapse"><tr>${head}</tr>${rows}</table>`
+      );
+    })(),
+  },
+  {
+    id: 'toc',
+    name: 'Insert Your First Table of Contents',
+    type: 'Document',
+    featured: false,
+    content:
+      title('Table of Contents') +
+      `<p>Chapter 1 — Introduction <span style="float:right">1</span></p>
+       <p>Chapter 2 — Main Topic <span style="float:right">3</span></p>
+       <p>Chapter 3 — Conclusion <span style="float:right">6</span></p>` +
+      heading('Chapter 1 — Introduction') +
+      `<p>Start writing here.</p>` +
+      heading('Chapter 2 — Main Topic') +
+      `<p>Start writing here.</p>` +
+      heading('Chapter 3 — Conclusion') +
+      `<p>Start writing here.</p>`,
+  },
 ];
