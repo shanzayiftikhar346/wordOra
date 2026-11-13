@@ -1,5 +1,6 @@
 import { House, FileText, Clock, Star, Trash2, Settings } from 'lucide-react';
 import { getInitials } from '../../../utils/helpers';
+import logo from '../../../assets/illus.png';
 
 const items = [
   { id: 'home', label: 'Home', icon: House },
@@ -14,6 +15,7 @@ function Sidebar({ active, onChange, user, counts }) {
   return (
     <aside className="dash-sidebar">
       <div className="dash-brand">
+        {/* <img className="dash-logo" src={logo} alt="WordOra logo" /> */}
         <div className="dash-logo">W</div>
         <span>WordOra</span>
       </div>

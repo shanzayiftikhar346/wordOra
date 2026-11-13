@@ -19,7 +19,13 @@
   font-family: 'Segoe UI', Calibri, Arial, sans-serif;
   text-align: left;
 }
-
+.dash-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  background: none;
+  border-radius: 8px;
+}
 .dash-layout button,
 .dash-layout input,
 .dash-layout select {
@@ -646,6 +652,28 @@
 .dash-inline .dash-modal-input {
   flex: 1;
   min-width: 180px;
+}
+/* Force readable colors, overriding the global CSS */
+.dash-layout {
+  color-scheme: light;
+}
+
+.dash-layout h1,
+.dash-layout h2,
+.dash-layout h3 {
+  color: var(--dash-text);
+}
+
+.dash-layout input,
+.dash-layout select,
+.dash-layout option {
+  color: var(--dash-text);
+}
+
+.dash-layout select,
+.dash-layout option,
+.dash-modal-input {
+  background-color: #fff;
 }
 
 @media (max-width: 900px) {
