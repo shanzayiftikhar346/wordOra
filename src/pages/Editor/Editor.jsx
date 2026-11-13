@@ -1,3 +1,4 @@
+
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Quill from 'quill';
@@ -590,5 +591,4 @@ function Editor() {
     </>
   );
 }
-
 export default Editor;
