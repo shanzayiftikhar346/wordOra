@@ -4,6 +4,7 @@
    import ForgotPassword from './pages/ForgotPassword/ForgotPassword';
    import Signup from './pages/Signup/Signup';
    import Dashboard from './pages/Dashboard/Dashboard';
+   import Editor from './pages/Editor/Editor';
 
    function App() {
      return (
@@ -14,6 +15,7 @@
            <Route path="/forgot-password" element={<ForgotPassword />} />
            <Route path="/signup" element={<Signup />} />
            <Route path="/dashboard" element={<Dashboard />} />
+             <Route path="/editor" element={<Editor />} />
           
          </Routes>
        </BrowserRouter>
