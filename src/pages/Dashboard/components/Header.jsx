@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Search, Bell, Plus } from 'lucide-react';
 import { getInitials } from '../../../utils/helpers';
+import { getSettings } from '../../../services/settingsService';
 
 const starterNotifications = [
   { id: 1, text: 'Welcome to WordOra! Create your first document from a template.', read: false },
@@ -10,7 +11,10 @@ const starterNotifications = [
 
 function Header({ user, query, onQuery, onNew }) {
   const [open, setOpen] = useState(false);
-  const [notes, setNotes] = useState(starterNotifications);
+  // const [notes, setNotes] = useState(starterNotifications);
+  const [notes, setNotes] = useState(() =>
+  getSettings().showTips ? starterNotifications : []
+);
   const unread = notes.filter((n) => !n.read).length;
 
   return (
@@ -57,6 +61,7 @@ function Header({ user, query, onQuery, onNew }) {
                   {n.text}
                 </p>
               ))}
+              {notes.length === 0 && <p className="dash-note">You're all caught up.</p>}
             </div>
           )}
         </div>

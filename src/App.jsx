@@ -7,6 +7,7 @@ import Signup from './pages/Signup/Signup';
 import Dashboard from './pages/Dashboard/Dashboard';
 import Editor from './pages/Editor/Editor';
 import FileDemo from './pages/Editor/FileDemo';
+import Settings from './pages/Settings/Settings';
 
 function App() {
   return (
@@ -20,6 +21,8 @@ function App() {
         <Route path="/editor" element={<Editor />} />
         <Route path="/editor/:id" element={<Editor />} />
         <Route path="/file-demo" element={<FileDemo />} />
+        <Route path="/settings" element={<Settings />} />
+
       </Routes>
     </BrowserRouter>
   );

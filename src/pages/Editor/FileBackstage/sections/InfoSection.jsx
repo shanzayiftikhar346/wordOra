@@ -1,5 +1,5 @@
 import { htmlToText, countWords } from '../../../../utils/helpers';
-import { getCurrentUser } from '../../../../utils/user';
+import { getSession } from '../../../../services/authService';
 
 const fmt = (iso) => new Date(iso).toLocaleString();
 
@@ -17,6 +17,11 @@ function InfoSection({ doc, getContent }) {
   const text = htmlToText(html);
   const sizeKb = (new Blob([html]).size / 1024).toFixed(1);
 
+  const session = getSession();
+  const owner = session
+    ? session.fullName || session.username || 'Signed-in user'
+    : 'Not signed in';
+
   const rows = [
     ['Document name', doc.title],
     ['File type', 'WordOra document'],
@@ -24,7 +29,7 @@ function InfoSection({ doc, getContent }) {
     ['Created', fmt(doc.createdAt)],
     ['Last modified', fmt(doc.modifiedAt)],
     ['Last opened', fmt(doc.openedAt)],
-    ['Owner', getCurrentUser().name],
+    ['Owner', owner],
     ['Document ID', doc.id],
     ['Words', countWords(text)],
     ['Characters', text.length],

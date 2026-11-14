@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import AppTitleBar from './AppTitleBar';
 import BackstageSidebar from './BackstageSidebar';
 import HomeSection from './sections/HomeSection';
 import NewSection from './sections/NewSection';
 import OpenSection from './sections/OpenSection';
 import InfoSection from './sections/InfoSection';
+import AccountSection from './sections/AccountSection';
+import { getSession, clearSession } from '../../../services/authService';
 import './FileBackstage.css';
 
 const nextStep = {
@@ -15,13 +18,12 @@ const nextStep = {
   print: 'Print',
   export: 'Export',
   close: 'Close',
-  account: 'Account',
-  options: 'Options',
 };
 
 function FileBackstage({ doc, getContent, isDirty = false, onBack }) {
   const navigate = useNavigate();
   const [section, setSection] = useState('home');
+  const [user, setUser] = useState(getSession);
 
   // Asks before leaving if there are unsaved changes, then goes to the path
   const leaveTo = (getPath) => {
@@ -29,6 +31,22 @@ function FileBackstage({ doc, getContent, isDirty = false, onBack }) {
       return;
     }
     navigate(getPath());
+  };
+
+  const logout = () =>
+    leaveTo(() => {
+      clearSession();
+      setUser(null);
+      return '/login';
+    });
+
+  // Options opens the separate Settings page
+  const choose = (id) => {
+    if (id === 'options') {
+      leaveTo(() => '/settings');
+      return;
+    }
+    setSection(id);
   };
 
   let content;
@@ -40,6 +58,10 @@ function FileBackstage({ doc, getContent, isDirty = false, onBack }) {
     content = <OpenSection leaveTo={leaveTo} />;
   } else if (section === 'info') {
     content = <InfoSection doc={doc} getContent={getContent} />;
+  } else if (section === 'account') {
+    content = (
+      <AccountSection user={user} onUpdated={setUser} onLogout={logout} leaveTo={leaveTo} />
+    );
   } else {
     content = (
       <div className="fb-panel">
@@ -51,8 +73,19 @@ function FileBackstage({ doc, getContent, isDirty = false, onBack }) {
 
   return (
     <div className="fb-root">
-      <BackstageSidebar active={section} onChange={setSection} onBack={onBack} />
-      <main className="fb-main">{content}</main>
+      <AppTitleBar
+        user={user}
+        docTitle={doc ? doc.title : ''}
+        onAccount={() => setSection('account')}
+        onLogin={() => leaveTo(() => '/login')}
+        onSignup={() => leaveTo(() => '/signup')}
+        onLogout={logout}
+      />
+
+      <div className="fb-body">
+        <BackstageSidebar active={section} onChange={choose} onBack={onBack} />
+        <main className="fb-main">{content}</main>
+      </div>
     </div>
   );
 }

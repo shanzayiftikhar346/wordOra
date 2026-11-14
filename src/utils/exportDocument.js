@@ -29,3 +29,6 @@ export function exportAsText(doc) {
   const text = box.textContent.replace(/\n{3,}/g, '\n\n').trim();
   download(`${safeName(doc.title)}.txt`, text, 'text/plain');
 }
+export function exportAllAsJson(docs) {
+  download('wordora-documents.json', JSON.stringify(docs, null, 2), 'application/json');
+}

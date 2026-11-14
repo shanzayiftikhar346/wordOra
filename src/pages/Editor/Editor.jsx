@@ -1,4 +1,3 @@
-
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Quill from 'quill';
@@ -37,6 +36,7 @@ import FileBackstage from './FileBackstage/FileBackstage';
 import { getDoc, createDoc, updateDoc, touchDoc } from '../../services/documentService';
 import { cleanQuillHtml } from '../../utils/quillHtml';
 import { templates } from '../Dashboard/data/templates';
+import { getSettings, applyEditorDefaults } from '../../services/settingsService';
 
 import './Editor.css';
 
@@ -92,7 +92,8 @@ function Editor() {
   const [zoom, setZoom] = useState(100);
 
   // Top bar: AutoSave switch, save status and search box
-  const [autoSave, setAutoSave] = useState(true);
+  // (AutoSave starts with the value chosen in Options > Settings)
+  const [autoSave, setAutoSave] = useState(() => getSettings().autoSave);
   const [saveStatus, setSaveStatus] = useState('saved');
   const [edits, setEdits] = useState(0);
   const [searchText, setSearchText] = useState('');
@@ -362,6 +363,8 @@ function Editor() {
     setShowBackstage(false);
     setDoc(found);
     setDocumentName(found.title);
+    // Default font and size chosen in Options > Settings
+    applyEditorDefaults(quill);
     quill.clipboard.dangerouslyPasteHTML(found.content);
     quill.history.clear();
     setSaveStatus('saved');
