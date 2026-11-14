@@ -25,6 +25,7 @@ import {
 
 import HomeTab from './components/HomeTab';
 import FindReplaceDialog from './components/FindReplaceDialog';
+import NavigationPane from './components/NavigationPane';
 import InsertTab from './components/InsertTab';
 import LayoutTab from './components/LayoutTab';
 import ReferencesTab from './components/ReferencesTab';
@@ -101,6 +102,9 @@ function Editor() {
 
   // Find, Replace and Go To dialog
   const [findDialog, setFindDialog] = useState(null);
+    // Navigation pane (the Find panel on the left)
+  const [showNav, setShowNav] = useState(false);
+  const [navFocus, setNavFocus] = useState(0);
 
   // Profile menu and window buttons
   const [menuOpen, setMenuOpen] = useState(false);
@@ -372,6 +376,24 @@ function Editor() {
     touchDoc(id);
   }, [quill, id]);
 
+    // Find opens the Navigation pane. Replace and Go To open the dialog window.
+  const openFind = (mode) => {
+  setShowNav(false);
+  setFindDialog(mode);
+   };
+
+  // Shortcuts: Ctrl+F find, Ctrl+H replace, Ctrl+G go to
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'f') { e.preventDefault(); openFind('find'); }
+      else if (key === 'h') { e.preventDefault(); openFind('replace'); }
+      else if (key === 'g') { e.preventDefault(); openFind('goto'); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   const scale = zoom / 100;
   const totalHeight = pageCount * PAGE_HEIGHT + (pageCount - 1) * PAGE_GAP;
 
@@ -436,7 +458,11 @@ function Editor() {
               <input
                 type="text"
                 value={documentName}
-                onChange={(e) => setDocumentName(e.target.value)}
+                onChange={(e) => {
+                     setDocumentName(e.target.value);
+                     setSaveStatus('unsaved');
+                      setEdits((count) => count + 1);
+                    }}
               />
               <span className={`save-status ${saveStatus}`}>
                 {saveStatus === 'saved' ? <Cloud size={15} /> : <CloudOff size={15} />}
@@ -527,7 +553,16 @@ function Editor() {
         {/* Main Editor Layout */}
         <div className="editor-workspace">
 
+          {showNav && (
+            <NavigationPane
+              quill={quill}
+              pageCount={pageCount}
+              focusKey={navFocus}
+              onClose={() => setShowNav(false)}
+            />
+          )}
           <main className="editor-main">
+
 
             {/* Ribbon Tabs, with Share at the right end like Word */}
             <div className="ribbon-tabs">
@@ -550,7 +585,7 @@ function Editor() {
             {/* Ribbon Content */}
             <div className="ribbon-content">
               {activeTab === 'File' && <FileTab />}
-              {activeTab === 'Home' && <HomeTab quill={quill} />}
+              {activeTab === 'Home' && <HomeTab quill={quill} openFindDialog={openFind} />}
               {activeTab === 'Insert' && <InsertTab />}
               {activeTab === 'Layout' && <LayoutTab />}
               {activeTab === 'References' && <ReferencesTab />}
@@ -682,6 +717,15 @@ function Editor() {
             setShowBackstage(false);
             requestClose();
           }}
+        />
+      )}
+            {/* Find and Replace window */}
+       {findDialog && !isMinimized && (
+        <FindReplaceDialog
+          quill={quill}
+          tab={findDialog}
+          onTabChange={setFindDialog}
+          onClose={() => setFindDialog(null)}
         />
       )}
     </>
