@@ -12,19 +12,24 @@ export function loadDocs() {
 export function saveDocs(docs) {
   try {
     localStorage.setItem(KEY, JSON.stringify(docs));
+    return true;
   } catch (error) {
     console.error('Could not save documents', error);
+    return false;
   }
 }
 
+export function listDocs() {
+  return loadDocs() || [];
+}
+
 export function getDoc(id) {
-  return (loadDocs() || []).find((d) => d.id === id) || null;
+  return listDocs().find((d) => d.id === id) || null;
 }
 
 export function touchDoc(id) {
-  const docs = loadDocs() || [];
   const now = new Date().toISOString();
-  saveDocs(docs.map((d) => (d.id === id ? { ...d, openedAt: now } : d)));
+  saveDocs(listDocs().map((d) => (d.id === id ? { ...d, openedAt: now } : d)));
 }
 
 const newId = () =>
@@ -44,9 +49,6 @@ export function makeDoc(template, title) {
     openedAt: now,
   };
 }
-export function listDocs() {
-  return loadDocs() || [];
-}
 
 export function createDoc(template) {
   const doc = makeDoc(template);
@@ -58,4 +60,34 @@ export function createDocFromImport({ title, content, type = 'Imported' }) {
   const doc = makeDoc({ id: 'import', name: title, type, content }, title);
   saveDocs([doc, ...listDocs()]);
   return doc;
+}
+
+// Changes some fields of a document and updates its modified time.
+// Returns the updated document, or null if it failed.
+export function updateDoc(id, changes) {
+  const docs = listDocs();
+  const index = docs.findIndex((d) => d.id === id);
+  if (index === -1) return null;
+
+  const updated = { ...docs[index], ...changes, modifiedAt: new Date().toISOString() };
+  const next = [...docs];
+  next[index] = updated;
+  return saveDocs(next) ? updated : null;
+}
+
+// A copy with its own new ID. The original is not touched.
+export function duplicateDoc(source, title, content) {
+  const now = new Date().toISOString();
+  const copy = {
+    ...source,
+    id: newId(),
+    title,
+    content: content ?? source.content,
+    starred: false,
+    trashed: false,
+    createdAt: now,
+    modifiedAt: now,
+    openedAt: now,
+  };
+  return saveDocs([copy, ...listDocs()]) ? copy : null;
 }

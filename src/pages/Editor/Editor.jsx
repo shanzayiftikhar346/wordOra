@@ -1,6 +1,6 @@
 
 import { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 
@@ -32,6 +32,11 @@ import ReferencesTab from './components/ReferencesTab';
 import ReviewTab from './components/ReviewTab';
 import ViewTab from './components/ViewTab';
 import FileTab from './components/FileTab';
+// WordOra File backstage
+import FileBackstage from './FileBackstage/FileBackstage';
+import { getDoc, createDoc, updateDoc, touchDoc } from '../../services/documentService';
+import { cleanQuillHtml } from '../../utils/quillHtml';
+import { templates } from '../Dashboard/data/templates';
 
 import './Editor.css';
 
@@ -68,6 +73,13 @@ function Editor() {
   const navigate = useNavigate();
 
   const [documentName, setDocumentName] = useState('Untitled Document');
+
+  // WordOra File backstage: which document is open
+  const { id } = useParams();
+  const [doc, setDoc] = useState(null);
+  const [showBackstage, setShowBackstage] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+
   const [activeTab, setActiveTab] = useState('Home');
 
   // Word / character / page counters
@@ -112,9 +124,28 @@ function Editor() {
     zoomRef.current = zoom;
   }, [zoom]);
 
-  // Saving. For now it only changes the status (backend stage comes later).
+  // Saving: stores the title and content of the open document
+  const getContent = () => (quill ? cleanQuillHtml(quill.root.innerHTML) : '');
+
   const saveDocument = () => {
+    if (!quill || !id) return false;
+    const updated = updateDoc(id, { title: documentName, content: getContent() });
+    if (!updated) return false;
+    setDoc(updated);
     setSaveStatus('saved');
+    return true;
+  };
+
+  // Renames the open document and saves it (used by File > Save As)
+  const renameDocument = (title) => {
+    const clean = title.trim() || 'Untitled Document';
+    setDocumentName(clean);
+    if (!quill || !id) return false;
+    const updated = updateDoc(id, { title: clean, content: getContent() });
+    if (!updated) return false;
+    setDoc(updated);
+    setSaveStatus('saved');
+    return true;
   };
 
   // AutoSave: one second after the last edit
@@ -176,7 +207,10 @@ function Editor() {
   };
 
   const saveAndClose = () => {
-    saveDocument();
+    if (!saveDocument()) {
+      window.alert('Could not save the document. Your changes are still open.');
+      return;
+    }
     setShowCloseDialog(false);
     navigate('/dashboard');
   };
@@ -306,6 +340,34 @@ function Editor() {
 
     setQuill(quillInstance);
   }, []);
+
+  // WordOra: load the document named in the address into Quill
+  useEffect(() => {
+    if (!quill) return;
+
+    // /editor with no id: start a new blank document
+    if (!id) {
+      const blank = templates.find((t) => t.id === 'blank');
+      navigate(`/editor/${createDoc(blank).id}`, { replace: true });
+      return;
+    }
+
+    const found = getDoc(id);
+    if (!found) {
+      setLoadError(true);
+      return;
+    }
+
+    setLoadError(false);
+    setShowBackstage(false);
+    setDoc(found);
+    setDocumentName(found.title);
+    quill.clipboard.dangerouslyPasteHTML(found.content);
+    quill.history.clear();
+    setSaveStatus('saved');
+    setEdits(0);
+    touchDoc(id);
+  }, [quill, id]);
 
   const scale = zoom / 100;
   const totalHeight = pageCount * PAGE_HEIGHT + (pageCount - 1) * PAGE_GAP;
@@ -470,7 +532,7 @@ function Editor() {
                 <button
                   key={tab}
                   className={`ribbon-tab ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab)}
+                  onClick={() => (tab === 'File' ? setShowBackstage(true) : setActiveTab(tab))}
                 >
                   {tab}
                 </button>
@@ -587,6 +649,37 @@ function Editor() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* WordOra: document not found */}
+      {loadError && (
+        <div className="dialog-overlay">
+          <div className="dialog" role="alert">
+            <h3>WordOra</h3>
+            <p>This document could not be found. It may have been deleted.</p>
+            <div className="dialog-buttons">
+              <button className="dialog-primary" onClick={() => navigate('/dashboard')}>
+                Back to dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* WordOra: File backstage */}
+      {showBackstage && (
+        <FileBackstage
+          doc={doc}
+          getContent={getContent}
+          isDirty={saveStatus === 'unsaved'}
+          onSave={saveDocument}
+          onRename={renameDocument}
+          onBack={() => setShowBackstage(false)}
+          onClose={() => {
+            setShowBackstage(false);
+            requestClose();
+          }}
+        />
       )}
     </>
   );
