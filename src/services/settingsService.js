@@ -27,6 +27,8 @@ export const DEFAULT_SETTINGS = {
   editorFont: '',
   editorFontSize: '',
   showTips: true,
+  printPaper: 'A4',
+  printOrientation: 'portrait',
 };
 
 export function getSettings() {

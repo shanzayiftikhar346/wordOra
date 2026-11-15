@@ -1,29 +1,35 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import AppTitleBar from './AppTitleBar';
+import AppTitleBar from '../../../components/AppTitleBar';
 import BackstageSidebar from './BackstageSidebar';
 import HomeSection from './sections/HomeSection';
 import NewSection from './sections/NewSection';
 import OpenSection from './sections/OpenSection';
 import InfoSection from './sections/InfoSection';
 import AccountSection from './sections/AccountSection';
+import SaveSection from './sections/SaveSection';
+import SaveAsSection from './sections/SaveAsSection';
+import ShareSection from './sections/ShareSection';
+import HistorySection from './sections/HistorySection';
+import PrintSection from './sections/PrintSection';
+import ExportSection from './sections/ExportSection';
 import { getSession, clearSession } from '../../../services/authService';
 import './FileBackstage.css';
 
-const nextStep = {
-  share: 'Share',
-  save: 'Save',
-  saveas: 'Save As',
-  history: 'History',
-  print: 'Print',
-  export: 'Export',
-  close: 'Close',
-};
-
-function FileBackstage({ doc, getContent, isDirty = false, onBack }) {
+function FileBackstage({
+  doc,
+  getContent,
+  isDirty = false,
+  onSave,
+  onRename,
+  onBack,
+  onMinimize,
+  onClose,
+}) {
   const navigate = useNavigate();
   const [section, setSection] = useState('home');
   const [user, setUser] = useState(getSession);
+  const [saveResult, setSaveResult] = useState(null);
 
   // Asks before leaving if there are unsaved changes, then goes to the path
   const leaveTo = (getPath) => {
@@ -40,12 +46,33 @@ function FileBackstage({ doc, getContent, isDirty = false, onBack }) {
       return '/login';
     });
 
-  // Options opens the separate Settings page
+  // Uses the editor's own save function
+  const runSave = () => {
+    if (!onSave) {
+      setSaveResult({ status: 'unavailable' });
+      return;
+    }
+    let ok = false;
+    try {
+      ok = onSave() === true;
+    } catch {
+      ok = false;
+    }
+    setSaveResult(ok ? { status: 'success', at: new Date() } : { status: 'error' });
+  };
+
   const choose = (id) => {
     if (id === 'options') {
       leaveTo(() => '/settings');
       return;
     }
+    if (id === 'close') {
+      // The editor's own close flow handles the "save changes?" question
+      if (onClose) onClose();
+      else leaveTo(() => '/dashboard');
+      return;
+    }
+    if (id === 'save') runSave();
     setSection(id);
   };
 
@@ -56,18 +83,25 @@ function FileBackstage({ doc, getContent, isDirty = false, onBack }) {
     content = <NewSection leaveTo={leaveTo} />;
   } else if (section === 'open') {
     content = <OpenSection leaveTo={leaveTo} />;
+  } else if (section === 'share') {
+    content = <ShareSection doc={doc} getContent={getContent} />;
   } else if (section === 'info') {
     content = <InfoSection doc={doc} getContent={getContent} />;
+  } else if (section === 'save') {
+    content = (
+      <SaveSection result={saveResult} doc={doc} onBack={onBack} onRetry={runSave} />
+    );
+  } else if (section === 'saveas') {
+    content = <SaveAsSection doc={doc} getContent={getContent} onRename={onRename} />;
+  } else if (section === 'history') {
+    content = <HistorySection doc={doc} />;
+  } else if (section === 'print') {
+    content = <PrintSection doc={doc} getContent={getContent} />;
+  } else if (section === 'export') {
+    content = <ExportSection doc={doc} getContent={getContent} />;
   } else if (section === 'account') {
     content = (
       <AccountSection user={user} onUpdated={setUser} onLogout={logout} leaveTo={leaveTo} />
-    );
-  } else {
-    content = (
-      <div className="fb-panel">
-        <h1 className="fb-title">{nextStep[section]}</h1>
-        <p className="fb-muted">This section is built in the next step.</p>
-      </div>
     );
   }
 
@@ -80,6 +114,8 @@ function FileBackstage({ doc, getContent, isDirty = false, onBack }) {
         onLogin={() => leaveTo(() => '/login')}
         onSignup={() => leaveTo(() => '/signup')}
         onLogout={logout}
+        onMinimize={onMinimize}
+        onClose={onClose}
       />
 
       <div className="fb-body">

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Search, Bell, Plus } from 'lucide-react';
-import { getInitials } from '../../../utils/helpers';
 import { getSettings } from '../../../services/settingsService';
 
 const starterNotifications = [
@@ -9,18 +8,19 @@ const starterNotifications = [
   { id: 3, text: 'Deleted documents stay in Trash until you empty it.', read: true },
 ];
 
-function Header({ user, query, onQuery, onNew }) {
+function Header({ session, query, onQuery, onNew }) {
   const [open, setOpen] = useState(false);
-  // const [notes, setNotes] = useState(starterNotifications);
   const [notes, setNotes] = useState(() =>
-  getSettings().showTips ? starterNotifications : []
-);
+    getSettings().showTips ? starterNotifications : []
+  );
   const unread = notes.filter((n) => !n.read).length;
+
+  const name = session ? session.fullName || session.username : '';
 
   return (
     <header className="dash-header">
       <div className="dash-welcome">
-        <h1>Welcome back, {user.name}</h1>
+        <h1>{name ? `Welcome back, ${name}` : 'Welcome to WordOra'}</h1>
         <p>Pick up where you left off or start something new.</p>
       </div>
 
@@ -61,7 +61,9 @@ function Header({ user, query, onQuery, onNew }) {
                   {n.text}
                 </p>
               ))}
-              {notes.length === 0 && <p className="dash-note">You're all caught up.</p>}
+              {notes.length === 0 && (
+                <p className="dash-note">You're all caught up.</p>
+              )}
             </div>
           )}
         </div>
@@ -69,10 +71,6 @@ function Header({ user, query, onQuery, onNew }) {
         <button className="dash-primary" onClick={onNew}>
           <Plus size={16} /> New Document
         </button>
-
-        <div className="dash-avatar" title={user.name}>
-          {getInitials(user.name)}
-        </div>
       </div>
     </header>
   );

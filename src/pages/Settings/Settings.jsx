@@ -6,6 +6,7 @@ import {
 } from '../../services/settingsService';
 import { listDocs, saveDocs } from '../../services/documentService';
 import { exportAllAsJson } from '../../utils/exportDocument';
+import { PAPER_SIZES } from '../../utils/printDocument';
 import './Settings.css';
 
 const sections = [
@@ -184,8 +185,37 @@ function Settings() {
                 The quick brown fox jumps over the lazy dog.
               </div>
 
+              <Row
+                title="Default paper size"
+                hint="Used when printing and creating a PDF."
+              >
+                <select
+                  className="st-select"
+                  value={settings.printPaper}
+                  onChange={(e) => update({ printPaper: e.target.value })}
+                >
+                  {Object.entries(PAPER_SIZES).map(([key, p]) => (
+                    <option key={key} value={key}>{p.label}</option>
+                  ))}
+                </select>
+              </Row>
+
+              <Row
+                title="Default orientation"
+                hint="Used when printing and creating a PDF."
+              >
+                <select
+                  className="st-select"
+                  value={settings.printOrientation}
+                  onChange={(e) => update({ printOrientation: e.target.value })}
+                >
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </Row>
+
               <p className="st-sub">
-                Paper size and orientation for printing will be added with the Print feature.
+                Paper size and orientation are applied by Chrome and Edge. Safari may ignore them.
               </p>
             </>
           )}

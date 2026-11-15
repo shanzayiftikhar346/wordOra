@@ -1,28 +1,24 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Square, X } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import TemplateGallery from './components/TemplateGallery';
 import DocumentList from './components/DocumentList';
-import SettingsView from './components/SettingsView';
+import AppTitleBar from '../../components/AppTitleBar';
 import { templates } from './data/templates';
 import { useDocuments } from './hooks/useDocuments';
 import { exportAsWord, exportAsText } from '../../utils/exportDocument';
+import { getSession, clearSession } from '../../services/authService';
+import { getSettings } from '../../services/settingsService';
 import './Dashboard.css';
-
-function loadUser() {
-  try {
-    return JSON.parse(localStorage.getItem('wordora_user')) || { name: 'Shanzay' };
-  } catch {
-    return { name: 'Shanzay' };
-  }
-}
 
 function Dashboard() {
   const navigate = useNavigate();
   const [view, setView] = useState('home');
   const [query, setQuery] = useState('');
-  const [user, setUser] = useState(loadUser);
+  const [session, setSession] = useState(getSession);
+  const [isMinimized, setIsMinimized] = useState(false);
 
   const {
     docs,
@@ -33,8 +29,6 @@ function Dashboard() {
     restore,
     deleteForever,
     emptyTrash,
-    resetDocuments,
-    clearDocuments,
   } = useDocuments();
 
   const live = docs.filter((d) => !d.trashed);
@@ -45,10 +39,23 @@ function Dashboard() {
   const openDoc = (id) => navigate(`/editor/${id}`);
   const createFrom = (template) => openDoc(createDocument(template).id);
 
-  const saveName = (name) => {
-    const next = { name: name.trim() || 'User' };
-    setUser(next);
-    localStorage.setItem('wordora_user', JSON.stringify(next));
+  const logout = () => {
+    clearSession();
+    setSession(null);
+    navigate('/login');
+  };
+
+  // Minimize: hide the dashboard and leave a small bar at the bottom-left
+  const minimizeApp = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    setIsMinimized(true);
+  };
+
+  // Close: leave the app and go back to the login page (does not sign out)
+  const closeApp = () => {
+    if (window.confirm('Close WordOra and go back to the login page?')) {
+      navigate('/login');
+    }
   };
 
   const actions = {
@@ -69,6 +76,8 @@ function Dashboard() {
     starred: live.filter((d) => d.starred).length,
     trash: docs.length - live.length,
   };
+
+  const { defaultSort } = getSettings();
 
   let content;
   if (view === 'home') {
@@ -92,6 +101,7 @@ function Dashboard() {
         key="documents"
         title="My Documents"
         docs={search(live)}
+        defaultSort={defaultSort}
         emptyText="You have no documents yet."
         actions={actions}
       />
@@ -113,11 +123,12 @@ function Dashboard() {
         key="starred"
         title="Starred Documents"
         docs={search(live.filter((d) => d.starred))}
+        defaultSort={defaultSort}
         emptyText="Star a document to see it here."
         actions={actions}
       />
     );
-  } else if (view === 'trash') {
+  } else {
     content = (
       <DocumentList
         key="trash"
@@ -128,31 +139,70 @@ function Dashboard() {
         actions={actions}
       />
     );
-  } else {
-    content = (
-      <SettingsView
-        user={user}
-        onSaveName={saveName}
-        onReset={resetDocuments}
-        onClear={clearDocuments}
-      />
-    );
   }
 
   return (
-    <div className="dash-layout">
-      <Sidebar active={view} onChange={setView} user={user} counts={counts} />
-
-      <main className="dash-main">
-        <Header
-          user={user}
-          query={query}
-          onQuery={setQuery}
-          onNew={() => createFrom(blank)}
+    <>
+      <div className={`dash-app ${isMinimized ? 'is-hidden' : ''}`}>
+        <AppTitleBar
+          user={session}
+          onSettings={() => navigate('/settings')}
+          onLogin={() => navigate('/login')}
+          onSignup={() => navigate('/signup')}
+          onLogout={logout}
+          onMinimize={minimizeApp}
+          onClose={closeApp}
+          closeTitle="Close WordOra"
         />
-        <div className="dash-content">{content}</div>
-      </main>
-    </div>
+
+        <div className="dash-layout">
+          <Sidebar
+            active={view}
+            onChange={setView}
+            session={session}
+            onLogin={() => navigate('/login')}
+            counts={counts}
+          />
+
+          <main className="dash-main">
+            <Header
+              session={session}
+              query={query}
+              onQuery={setQuery}
+              onNew={() => createFrom(blank)}
+            />
+            <div className="dash-content">{content}</div>
+          </main>
+        </div>
+      </div>
+
+      {isMinimized && (
+        <div className="dash-min-screen">
+          <p>WordOra is minimized. Use the bar at the bottom to open it again.</p>
+
+          <div className="dash-min-bar">
+            <button
+              className="dash-min-open"
+              title="Restore"
+              onClick={() => setIsMinimized(false)}
+            >
+              <span className="dash-min-logo">W</span>
+              WordOra
+            </button>
+            <button
+              className="dash-min-btn"
+              title="Restore"
+              onClick={() => setIsMinimized(false)}
+            >
+              <Square size={13} />
+            </button>
+            <button className="dash-min-btn dash-min-close" title="Close WordOra" onClick={closeApp}>
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

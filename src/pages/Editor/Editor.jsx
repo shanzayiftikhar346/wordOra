@@ -678,6 +678,10 @@ function Editor() {
           onSave={saveDocument}
           onRename={renameDocument}
           onBack={() => setShowBackstage(false)}
+                    onMinimize={() => {
+            setShowBackstage(false);
+            minimizeDocument();
+          }}
           onClose={() => {
             setShowBackstage(false);
             requestClose();
