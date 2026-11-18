@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  UserRound, Minus, Square, Copy, X, LogIn, UserPlus, LogOut, Settings,
+  UserRound, Minus, Square, Copy, X, LogIn, UserPlus, LogOut, Settings, Menu,
 } from 'lucide-react';
 import { getInitials } from '../utils/helpers';
 import './AppTitleBar.css';
@@ -16,6 +16,7 @@ function AppTitleBar({
   onMinimize,
   onClose,
   closeTitle,
+  onMenu,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [full, setFull] = useState(!!document.fullscreenElement);
@@ -50,6 +51,12 @@ function AppTitleBar({
   return (
     <header className="tb-bar">
       <div className="tb-left">
+        {onMenu && (
+          <button className="tb-menu-btn" aria-label="Menu" title="Menu" onClick={onMenu}>
+            <Menu size={22} />
+          </button>
+        )}
+
         <div className="tb-brand">
           <div className="tb-logo">W</div>
           <span className="tb-name">WordOra</span>

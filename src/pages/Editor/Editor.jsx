@@ -78,6 +78,7 @@ function Editor() {
   const { id } = useParams();
   const [doc, setDoc] = useState(null);
   const [showBackstage, setShowBackstage] = useState(false);
+  const [backstageSection, setBackstageSection] = useState('home');
   const [loadError, setLoadError] = useState(false);
 
   const [activeTab, setActiveTab] = useState('Home');
@@ -124,6 +125,25 @@ function Editor() {
   useEffect(() => {
     zoomRef.current = zoom;
   }, [zoom]);
+
+  // File backstage: opens on the Home page, or straight on another page (e.g. Print)
+  const openBackstage = (section = 'home') => {
+    setBackstageSection(section);
+    setShowBackstage(true);
+  };
+
+  // Ctrl+P (Cmd+P on a Mac) opens the Print page of the File backstage
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        setBackstageSection('print');
+        setShowBackstage(true);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   // Saving: stores the title and content of the open document
   const getContent = () => (quill ? cleanQuillHtml(quill.root.innerHTML) : '');
@@ -465,7 +485,11 @@ function Editor() {
 
           {/* Right: print, settings, profile, window buttons */}
           <div className="navbar-actions">
-            <button className="icon-button" title="Print">
+            <button
+              className="icon-button"
+              title="Print (Ctrl+P)"
+              onClick={() => openBackstage('print')}
+            >
               <Printer size={18} />
             </button>
             <button className="icon-button" title="Settings">
@@ -535,7 +559,7 @@ function Editor() {
                 <button
                   key={tab}
                   className={`ribbon-tab ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => (tab === 'File' ? setShowBackstage(true) : setActiveTab(tab))}
+                  onClick={() => (tab === 'File' ? openBackstage() : setActiveTab(tab))}
                 >
                   {tab}
                 </button>
@@ -672,13 +696,14 @@ function Editor() {
       {/* WordOra: File backstage */}
       {showBackstage && (
         <FileBackstage
+          initialSection={backstageSection}
           doc={doc}
           getContent={getContent}
           isDirty={saveStatus === 'unsaved'}
           onSave={saveDocument}
           onRename={renameDocument}
           onBack={() => setShowBackstage(false)}
-                    onMinimize={() => {
+          onMinimize={() => {
             setShowBackstage(false);
             minimizeDocument();
           }}

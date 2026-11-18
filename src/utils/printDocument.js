@@ -3,6 +3,7 @@ import { getSettings, FONT_OPTIONS } from '../services/settingsService';
 
 export const PAPER_SIZES = {
   A4: { label: 'A4 (210 × 297 mm)', w: 794, h: 1123 },
+  A3: { label: 'A3 (297 × 420 mm)', w: 1123, h: 1587 },
   Letter: { label: 'Letter (8.5 × 11 in)', w: 816, h: 1056 },
   Legal: { label: 'Legal (8.5 × 14 in)', w: 816, h: 1344 },
   A5: { label: 'A5 (148 × 210 mm)', w: 559, h: 794 },

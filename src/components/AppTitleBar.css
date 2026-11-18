@@ -162,3 +162,56 @@
 .tb-menu button:hover {
   background: #eeedff;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+.tb-menu-btn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #0646b5;
+  cursor: pointer;
+}
+
+.tb-menu-btn:hover {
+  background-color: #eeedff;
+}
+
+@media (max-width: 768px) {
+  .tb-menu-btn {
+    display: flex;
+  }
+
+  .tb-left {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .tb-doc {
+    max-width: 120px;
+  }
+}
+@media (max-width: 400px) {
+  .tb-name {
+    display: none;
+  }
+
+  .tb-divider {
+    margin: 0 4px 0 6px;
+  }
+}

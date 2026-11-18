@@ -19,6 +19,7 @@ function Dashboard() {
   const [query, setQuery] = useState('');
   const [session, setSession] = useState(getSession);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
 
   const {
     docs,
@@ -48,6 +49,7 @@ function Dashboard() {
   // Minimize: hide the dashboard and leave a small bar at the bottom-left
   const minimizeApp = () => {
     if (document.fullscreenElement) document.exitFullscreen();
+    setNavOpen(false);
     setIsMinimized(true);
   };
 
@@ -56,6 +58,11 @@ function Dashboard() {
     if (window.confirm('Close WordOra and go back to the login page?')) {
       navigate('/login');
     }
+  };
+
+  const chooseView = (id) => {
+    setView(id);
+    setNavOpen(false);
   };
 
   const actions = {
@@ -153,16 +160,20 @@ function Dashboard() {
           onMinimize={minimizeApp}
           onClose={closeApp}
           closeTitle="Close WordOra"
+          onMenu={() => setNavOpen((open) => !open)}
         />
 
         <div className="dash-layout">
           <Sidebar
             active={view}
-            onChange={setView}
+            onChange={chooseView}
             session={session}
             onLogin={() => navigate('/login')}
             counts={counts}
+            open={navOpen}
           />
+
+          {navOpen && <div className="dash-backdrop" onClick={() => setNavOpen(false)} />}
 
           <main className="dash-main">
             <Header

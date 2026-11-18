@@ -9,11 +9,11 @@ const items = [
   { id: 'trash', label: 'Trash', icon: Trash2 },
 ];
 
-function Sidebar({ active, onChange, session, onLogin, counts }) {
+function Sidebar({ active, onChange, session, onLogin, counts, open }) {
   const name = session ? session.fullName || session.username || 'Account' : '';
 
   return (
-    <aside className="dash-sidebar">
+    <aside className={`dash-sidebar ${open ? 'open' : ''}`}>
       <nav className="dash-nav">
         {items.map(({ id, label, icon: Icon }) => (
           <button
