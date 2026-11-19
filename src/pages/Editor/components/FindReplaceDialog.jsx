@@ -12,6 +12,22 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Keep the text selection inside the document when a button is clicked
 const keep = (e) => e.preventDefault();
 
+// Highlighting every match uses the browser's CSS Highlight API: it paints over the text
+// without changing the document. Older browsers simply skip the painting.
+const supportsHighlights =
+  typeof CSS !== 'undefined' && !!CSS.highlights && typeof window.Highlight !== 'undefined';
+
+const clearHighlights = () => {
+  if (!supportsHighlights) return;
+  CSS.highlights.delete('wo-find');
+  CSS.highlights.delete('wo-find-current');
+};
+
+// The document text with one placeholder character for every picture or other embed.
+// quill.getText() leaves embeds out, which would shift every position after a picture.
+const getDocText = (quill) =>
+  quill.getContents().ops.map((op) => (typeof op.insert === 'string' ? op.insert : '\uFFFC')).join('');
+
 function FindReplaceDialog({ quill, tab, onTabChange, onClose }) {
 
   // Start with the selected text, if there is a short one
@@ -28,6 +44,7 @@ function FindReplaceDialog({ quill, tab, onTabChange, onClose }) {
   const [matchCase, setMatchCase] = useState(false);
   const [wholeWord, setWholeWord] = useState(false);
   const [message, setMessage] = useState('');
+  const [stats, setStats] = useState({ total: 0, current: 0 });   // matches in the document, and which one is selected
   const [position, setPosition] = useState(() => ({
     x: Math.max(16, (window.innerWidth - 600) / 2),
     y: 120
@@ -71,7 +88,36 @@ function FindReplaceDialog({ quill, tab, onTabChange, onClose }) {
     let pattern = escapeRegExp(findText);
     if (wholeWord) pattern = `\\b${pattern}\\b`;
     const regex = new RegExp(pattern, matchCase ? 'g' : 'gi');
-    return Array.from(quill.getText().matchAll(regex), (m) => ({ index: m.index, length: m[0].length }));
+    return Array.from(getDocText(quill).matchAll(regex), (m) => ({ index: m.index, length: m[0].length }));
+  };
+
+  // A browser Range covering a match, so it can be painted
+  const domRange = (index, length) => {
+    try {
+      const [startLeaf, startOffset] = quill.getLeaf(index);
+      const [endLeaf, endOffset] = quill.getLeaf(index + length - 1);
+      if (!startLeaf || !endLeaf) return null;
+      if (startLeaf.domNode.nodeType !== 3 || endLeaf.domNode.nodeType !== 3) return null;
+      const range = document.createRange();
+      range.setStart(startLeaf.domNode, startOffset);
+      range.setEnd(endLeaf.domNode, endOffset + 1);
+      return range;
+    } catch {
+      return null;
+    }
+  };
+
+  // Paint all matches, and the current one in a stronger colour
+  const paintHighlights = (matches, currentIndex) => {
+    if (!supportsHighlights) return;
+    const others = new window.Highlight();
+    const current = new window.Highlight();
+    matches.forEach((match, i) => {
+      const range = domRange(match.index, match.length);
+      if (range) (i === currentIndex ? current : others).add(range);
+    });
+    CSS.highlights.set('wo-find', others);
+    CSS.highlights.set('wo-find-current', current);
   };
 
   // Scroll the page area so the selected text is visible (works while zoomed)
@@ -110,7 +156,33 @@ function FindReplaceDialog({ quill, tab, onTabChange, onClose }) {
     matchRef.current = next;
     quill.setSelection(next.index, next.length);
     scrollToSelection();
-    setMessage(`${matches.length} match${matches.length > 1 ? 'es' : ''} found`);
+    setMessage('');
+  };
+
+  // Previous match, wrapping to the last one
+  const findPrev = () => {
+    const matches = getMatches();
+    if (matches.length === 0) {
+      matchRef.current = null;
+      setMessage('No matches found');
+      return;
+    }
+
+    // Search backwards from the cursor, or from our last match
+    const selection = quill.getSelection();
+    const last = matchRef.current;
+    let from = quill.getLength();
+    if (selection && !(last && selection.index === last.index && selection.length === last.length)) {
+      from = selection.index;
+    } else if (last) {
+      from = last.index;
+    }
+
+    const prev = [...matches].reverse().find((m) => m.index < from) || matches[matches.length - 1];
+    matchRef.current = prev;
+    quill.setSelection(prev.index, prev.length);
+    scrollToSelection();
+    setMessage('');
   };
 
   const inlineOnly = (formats) => {
@@ -180,6 +252,46 @@ function FindReplaceDialog({ quill, tab, onTabChange, onClose }) {
     setMessage('');
   };
 
+  // Keep the match count and the highlights up to date while the dialog is open
+  useEffect(() => {
+    if (!quill) return;
+
+    const refresh = () => {
+      if (tab === 'goto' || !findText) {
+        clearHighlights();
+        setStats({ total: 0, current: 0 });
+        return;
+      }
+      const matches = getMatches();
+      const probe = quill.getSelection() || matchRef.current;
+      const current = probe
+        ? matches.findIndex((m) => m.index === probe.index && m.length === probe.length)
+        : -1;
+      paintHighlights(matches, current);
+      setStats({ total: matches.length, current: current + 1 });
+    };
+
+    refresh();
+    quill.on('text-change', refresh);
+    quill.on('selection-change', refresh);
+    return () => {
+      quill.off('text-change', refresh);
+      quill.off('selection-change', refresh);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quill, findText, matchCase, wholeWord, tab]);
+
+  // Remove the highlights when the dialog closes
+  useEffect(() => clearHighlights, []);
+
+  const countLabel = !findText || tab === 'goto'
+    ? ''
+    : stats.total === 0
+      ? 'No matches found'
+      : stats.current > 0
+        ? `Match ${stats.current} of ${stats.total}`
+        : `${stats.total} match${stats.total > 1 ? 'es' : ''} found`;
+
   const changeFindText = (value) => {
     setFindText(value);
     matchRef.current = null;
@@ -213,7 +325,10 @@ function FindReplaceDialog({ quill, tab, onTabChange, onClose }) {
                 value={findText}
                 onChange={(e) => changeFindText(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') findNext();
+                  if (e.key !== 'Enter') return;
+                  if (e.shiftKey) findPrev();
+                  else findNext();
+                  if (findInputRef.current) findInputRef.current.focus();
                 }}
               />
             </label>
@@ -272,7 +387,7 @@ function FindReplaceDialog({ quill, tab, onTabChange, onClose }) {
             </div>
           )}
 
-          <div className="fr-message">{message}</div>
+          <div className="fr-message">{message || countLabel}</div>
 
         </div>
 
@@ -293,7 +408,10 @@ function FindReplaceDialog({ quill, tab, onTabChange, onClose }) {
           )}
 
           {tab !== 'goto' && (
-            <button disabled={!findText} onMouseDown={keep} onClick={findNext}>Find Next</button>
+            <>
+              <button disabled={!findText} onMouseDown={keep} onClick={findPrev}>Previous</button>
+              <button disabled={!findText} onMouseDown={keep} onClick={findNext}>Find Next</button>
+            </>
           )}
 
           {tab === 'goto' && (

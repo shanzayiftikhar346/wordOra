@@ -1,0 +1,40 @@
+
+
+/* ---------- Line spacing menu ---------- */
+
+.wo-menu .wo-menu-check {
+  display: inline-block;
+  width: 14px;
+  color: #0646b5;
+}
+
+/* ---------- Styles gallery ---------- */
+
+.wo-ribbon .wo-gallery {
+  align-self: center;
+}
+
+.wo-ribbon .wo-gitem {
+  width: 120px;
+  height: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wo-ribbon .wo-gitem.on {
+  background-color: #eeedff;
+  border-color: #0646b5;
+  box-shadow: 0 0 0 1px #0646b5;
+}
+
+.wo-ribbon .wo-gitem.h1 { font-size: 17px; font-weight: 700; color: #0646b5; }
+.wo-ribbon .wo-gitem.h2 { font-size: 15px; font-weight: 700; color: #0646b5; }
+.wo-ribbon .wo-gitem.h3 { font-size: 14px; font-weight: 700; color: #3b4a8a; }
+
+/* ¶ marks also after Heading 3 */
+.ql-editor.show-marks h3::after {
+  content: "¶";
+  margin-left: 2px;
+  color: #9aa3b8;
+}

@@ -1079,3 +1079,491 @@ body {
     padding: 0 10px;
   }
 }
+
+/* ---------- Navigation pane (Find) ---------- */
+
+.nav-pane {
+  width: 280px;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+  border-right: 1px solid #e5e7ed;
+}
+
+.nav-header {
+  padding: 14px 14px 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #252b3b;
+}
+
+.nav-header button {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #454b5a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-header button:hover {
+  background-color: #eeedff;
+  color: #0646b5;
+}
+
+.nav-search {
+  margin: 0 14px;
+  height: 34px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #cfd2dc;
+  border-radius: 6px;
+  background-color: #f5f6fa;
+  color: #85899a;
+}
+
+.nav-search:focus-within {
+  border-color: #0646b5;
+  background-color: #ffffff;
+}
+
+.nav-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: #252b3b;
+}
+
+.nav-tabs {
+  margin: 14px 14px 0;
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid #e5e7ed;
+}
+
+.nav-tabs button {
+  padding: 6px 2px 8px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #454b5a;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.nav-tabs button.active {
+  color: #0646b5;
+  font-weight: 600;
+  border-bottom-color: #0646b5;
+}
+
+.nav-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 8px;
+}
+
+.nav-empty {
+  margin: 8px 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6b7184;
+}
+
+.nav-count {
+  margin: 0 8px 8px;
+  font-size: 12px;
+  color: #7b8091;
+}
+
+.nav-item {
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #252b3b;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  background-color: #eeedff;
+}
+
+.nav-item mark {
+  background-color: #ffe58a;
+  color: inherit;
+  font-weight: 700;
+}
+
+.nav-page {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid #d9dbe3;
+  border-radius: 6px;
+  background-color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-page:hover:not(:disabled) {
+  border-color: #0646b5;
+}
+
+.nav-page:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.nav-page-number {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0646b5;
+}
+
+.nav-page-text {
+  font-size: 12px;
+  color: #6b7184;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .nav-pane {
+    width: 220px;
+    min-width: 220px;
+  }
+}
+
+/* ---------- Find and Replace window (closer to Word) ---------- */
+
+.fr-dialog {
+  width: 640px;
+}
+
+.fr-titlebar {
+  height: 44px;
+  font-size: 15px;
+}
+
+.fr-panel {
+  padding: 22px 18px 12px;
+  min-height: 210px;
+}
+
+.fr-field {
+  margin-bottom: 26px;
+}
+
+.fr-field > span {
+  width: 104px;
+}
+
+.fr-field input {
+  height: 34px;
+  border-radius: 3px;
+}
+
+.fr-message {
+  margin-left: 114px;
+}
+
+.fr-buttons {
+  margin-top: 14px;
+}
+
+.fr-buttons button {
+  min-width: 100px;
+  border-radius: 3px;
+}
+/* ---------- Find and Replace window ---------- */
+
+.fr-dialog {
+  position: fixed;
+  z-index: 500;
+  width: 640px;
+  max-width: calc(100vw - 32px);
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 14px 44px rgba(30, 35, 60, 0.35);
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  color: #252b3b;
+}
+
+.fr-titlebar {
+  height: 44px;
+  padding: 0 8px 0 16px;
+  background-color: #0646b5;
+  color: #ffffff;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: move;
+  user-select: none;
+}
+
+.fr-titlebar button {
+  width: 32px;
+  height: 28px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fr-titlebar button:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.fr-body {
+  padding: 12px 14px 14px;
+  background-color: #f4f5f9;
+}
+
+.fr-tabs {
+  display: flex;
+  gap: 2px;
+  margin-left: 6px;
+}
+
+.fr-tabs button {
+  padding: 8px 18px;
+  border: 1px solid #d9dbe3;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background-color: #e9eaf3;
+  color: #454b5a;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.fr-tabs button.active {
+  background-color: #ffffff;
+  color: #0646b5;
+  font-weight: 600;
+}
+
+.fr-panel {
+  padding: 22px 18px 12px;
+  background-color: #ffffff;
+  border: 1px solid #d9dbe3;
+  min-height: 210px;
+}
+
+.fr-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 26px;
+  font-size: 13px;
+}
+
+.fr-field > span {
+  width: 104px;
+  flex-shrink: 0;
+}
+
+.fr-field input {
+  flex: 1;
+  height: 34px;
+  padding: 4px 8px;
+  border: 1px solid #cfd2dc;
+  border-radius: 3px;
+  font-size: 14px;
+  outline: none;
+}
+
+.fr-field input:focus {
+  border-color: #0646b5;
+}
+
+.fr-options {
+  display: flex;
+  gap: 24px;
+  margin: 4px 0 8px 14px;
+  font-size: 13px;
+}
+
+.fr-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.fr-message {
+  min-height: 18px;
+  margin-left: 114px;
+  font-size: 12px;
+  color: #7b8091;
+}
+
+.fr-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.fr-spacer {
+  flex: 1;
+}
+
+.fr-buttons button {
+  min-width: 100px;
+  padding: 8px 14px;
+  border: 1px solid #cfd2dc;
+  border-radius: 3px;
+  background-color: #ffffff;
+  color: #252b3b;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.fr-buttons button:hover:not(:disabled) {
+  border-color: #0646b5;
+  color: #0646b5;
+}
+
+.fr-buttons button:disabled {
+  color: #a3a8b8;
+  cursor: default;
+}
+/* ---------- Insert tab ---------- */
+
+.ribbon-controls button.insert-big {
+  width: 72px;
+}
+
+.ribbon-controls button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.hidden-file {
+  display: none;
+}
+
+/* Pictures inside the page */
+.document-page .ql-editor img {
+  max-width: 100%;
+  max-height: 860px;
+  width: auto;
+  height: auto;
+  vertical-align: bottom;
+}
+
+/* Links inside the page */
+.document-page .ql-editor a {
+  color: #0646b5;
+  text-decoration: underline;
+}
+
+/* Symbol menu */
+.ribbon-menu.symbol-menu {
+  width: 260px;
+}
+
+.symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+  padding: 2px;
+}
+
+.symbol-cell {
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #252b3b;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.symbol-cell:hover {
+  background-color: #eeedff;
+  border-color: #c7c4f7;
+  color: #0646b5;
+}
+
+/* Link dialog */
+.link-field {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.link-field > span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #454b5a;
+}
+
+.link-field input {
+  width: 100%;
+  height: 34px;
+  padding: 4px 8px;
+  border: 1px solid #cfd2dc;
+  border-radius: 4px;
+  font-size: 14px;
+  outline: none;
+}
+
+.link-field input:focus {
+  border-color: #0646b5;
+}
+
+.link-error {
+  min-height: 18px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #d64545;
+}
+
+.dialog-buttons .link-remove {
+  margin-right: auto;
+  color: #d64545;
+}
+/* WordOra Manual Page Break */
+.document-page .ql-editor .wo-page-break {
+  display: block;
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  line-height: 0;
+}

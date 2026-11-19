@@ -345,3 +345,59 @@
     padding: 25px 20px;
   }
 }
+
+/* ---------- Popup (modal) version ---------- */
+
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: rgba(30, 35, 60, 0.45);
+  backdrop-filter: blur(3px);          /* delete this line if you don't want blur */
+}
+
+.login-card.in-modal {
+  position: relative;
+  width: 400px;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(100vh - 32px);
+  overflow-y: hidden;
+  transform: none;                     /* cancels the page-layout shift */
+  box-shadow: 0 20px 60px rgba(30, 35, 60, 0.35);
+}
+
+.auth-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #536582;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-close:hover {
+  background-color: #eef3fb;
+  color: #1263d5;
+}
+
+/* IMPORTANT: Editor.css also defines .brand-logo (34px), and CSS is global.
+   Scope the login one so the two don't fight inside the popup. */
+.login-card .brand-logo {
+  width: 55px;
+  height: 55px;
+  font-size: 40px;
+  border-radius: 10px;
+  box-shadow: 5px 7px 12px rgba(0, 60, 150, 0.25);
+}
