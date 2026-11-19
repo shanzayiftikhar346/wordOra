@@ -1,3 +1,4 @@
+
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Quill from 'quill';
@@ -163,6 +164,7 @@ function Editor() {
 
   const [doc, setDoc] = useState(null);
   const [showBackstage, setShowBackstage] = useState(false);
+  const [backstageSection, setBackstageSection] = useState('home');
   const [loadError, setLoadError] = useState(false);
 
   const [activeTab, setActiveTab] = useState('Home');
@@ -240,6 +242,34 @@ function Editor() {
   useEffect(() => {
     zoomRef.current = zoom;
   }, [zoom]);
+
+  // --------------------------------------------------
+  // FILE BACKSTAGE
+  // --------------------------------------------------
+
+  const openBackstage = (section = 'home') => {
+    setBackstageSection(section);
+    setShowBackstage(true);
+  };
+
+  // Ctrl + P opens the Print page
+  useEffect(() => {
+    const onKey = (e) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === 'p'
+      ) {
+        e.preventDefault();
+        openBackstage('print');
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   // --------------------------------------------------
   // DOCUMENT CONTENT AND SAVING
@@ -483,10 +513,7 @@ function Editor() {
       }
     });
 
-    // ----------------------------------------------
     // UPDATE WORD AND CHARACTER COUNTS
-    // ----------------------------------------------
-
     const updateCounts = () => {
       const text = quillInstance.getText().trim();
 
@@ -501,12 +528,8 @@ function Editor() {
       );
     };
 
-    // ----------------------------------------------
     // PAGINATION
-    // ----------------------------------------------
-
     const layoutPages = () => {
-      // Collect paragraphs and list items
       const items = [];
 
       Array.from(quillInstance.root.children).forEach((child) => {
@@ -525,7 +548,6 @@ function Editor() {
         return;
       }
 
-      // Measure elements
       let existing = 0;
 
       const measured = items.map((el) => {
@@ -538,7 +560,6 @@ function Editor() {
         };
       });
 
-      // Decide vertical spacing
       let shift = 0;
       let forceNextPage = false;
 
@@ -547,13 +568,11 @@ function Editor() {
       const pushes = measured.map(({ el, top, height }) => {
         const y = top + shift;
 
-        // Manual page break marker
         if (el.classList.contains('wo-page-break')) {
           forceNextPage = true;
           return 0;
         }
 
-        // Move the next content after a manual page break
         if (forceNextPage) {
           const nextPageStart =
             (Math.floor(y / pageSize) + 1) * pageSize +
@@ -567,7 +586,6 @@ function Editor() {
           return push;
         }
 
-        // Existing automatic pagination
         const pageStart =
           Math.floor(y / pageSize) * pageSize;
 
@@ -594,7 +612,6 @@ function Editor() {
         return 0;
       });
 
-      // Apply calculated spacing
       measured.forEach(({ el }, i) => {
         const value =
           pushes[i] > 0
@@ -606,7 +623,6 @@ function Editor() {
         }
       });
 
-      // Calculate page count
       const last = items[items.length - 1];
 
       const contentBottom =
@@ -625,10 +641,7 @@ function Editor() {
       );
     };
 
-    // ----------------------------------------------
     // CURRENT PAGE
-    // ----------------------------------------------
-
     const updateCurrentPage = () => {
       const range = quillInstance.getSelection();
 
@@ -646,10 +659,7 @@ function Editor() {
       );
     };
 
-    // ----------------------------------------------
     // QUILL EVENTS
-    // ----------------------------------------------
-
     quillInstance.on('text-change', () => {
       updateCounts();
       layoutPages();
@@ -678,7 +688,6 @@ function Editor() {
   useEffect(() => {
     if (!quill) return;
 
-    // New blank document
     if (!id) {
       const blank = templates.find(
         (t) => t.id === 'blank'
@@ -705,10 +714,8 @@ function Editor() {
     setDoc(found);
     setDocumentName(found.title);
 
-    // Apply default editor settings
     applyEditorDefaults(quill);
 
-    // Load saved HTML, including custom page breaks
     quill.clipboard.dangerouslyPasteHTML(found.content);
 
     quill.history.clear();
@@ -899,7 +906,8 @@ function Editor() {
 
             <button
               className="icon-button"
-              title="Print"
+              title="Print (Ctrl+P)"
+              onClick={() => openBackstage('print')}
             >
               <Printer size={18} />
             </button>
@@ -1013,12 +1021,12 @@ function Editor() {
 
           <main className="editor-main">
 
-            {/* RIBBON */}
+            {/* YOUR ORIGINAL RIBBON */}
             <Ribbon
               tabs={tabs}
               activeTab={activeTab}
               onSelectTab={setActiveTab}
-              onFileClick={() => setShowBackstage(true)}
+              onFileClick={() => openBackstage('home')}
               rightSlot={(
                 <button className="share-button">
                   <Share2 size={16} />
@@ -1026,6 +1034,7 @@ function Editor() {
                 </button>
               )}
             >
+
               {activeTab === 'File' && <FileTab />}
 
               {activeTab === 'Home' && (
@@ -1056,6 +1065,7 @@ function Editor() {
                   changeZoom={changeZoom}
                 />
               )}
+
             </Ribbon>
 
             {/* DOCUMENT CANVAS */}
@@ -1253,12 +1263,17 @@ function Editor() {
       {/* FILE BACKSTAGE */}
       {showBackstage && (
         <FileBackstage
+          initialSection={backstageSection}
           doc={doc}
           getContent={getContent}
           isDirty={saveStatus === 'unsaved'}
           onSave={saveDocument}
           onRename={renameDocument}
           onBack={() => setShowBackstage(false)}
+          onMinimize={() => {
+            setShowBackstage(false);
+            minimizeDocument();
+          }}
           onClose={() => {
             setShowBackstage(false);
             requestClose();

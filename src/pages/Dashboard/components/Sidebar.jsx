@@ -1,6 +1,5 @@
-import { House, FileText, Clock, Star, Trash2, Settings } from 'lucide-react';
+import { House, FileText, Clock, Star, Trash2, UserRound } from 'lucide-react';
 import { getInitials } from '../../../utils/helpers';
-import logo from '../../../assets/illus.png';
 
 const items = [
   { id: 'home', label: 'Home', icon: House },
@@ -8,18 +7,13 @@ const items = [
   { id: 'recent', label: 'Recent Documents', icon: Clock },
   { id: 'starred', label: 'Starred Documents', icon: Star },
   { id: 'trash', label: 'Trash', icon: Trash2 },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-function Sidebar({ active, onChange, user, counts }) {
-  return (
-    <aside className="dash-sidebar">
-      <div className="dash-brand">
-        {/* <img className="dash-logo" src={logo} alt="WordOra logo" /> */}
-        <div className="dash-logo">W</div>
-        <span>WordOra</span>
-      </div>
+function Sidebar({ active, onChange, session, onLogin, counts, open }) {
+  const name = session ? session.fullName || session.username || 'Account' : '';
 
+  return (
+    <aside className={`dash-sidebar ${open ? 'open' : ''}`}>
       <nav className="dash-nav">
         {items.map(({ id, label, icon: Icon }) => (
           <button
@@ -34,13 +28,27 @@ function Sidebar({ active, onChange, user, counts }) {
         ))}
       </nav>
 
-      <div className="dash-profile">
-        <div className="dash-avatar">{getInitials(user.name)}</div>
-        <div className="dash-profile-text">
-          <strong>{user.name}</strong>
-          <small>WordOra account</small>
+      {session ? (
+        <div className="dash-profile">
+          <div className="dash-avatar">{getInitials(name)}</div>
+          <div className="dash-profile-text">
+            <strong>{name}</strong>
+            <small>{session.email || 'Signed in'}</small>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="dash-profile">
+          <div className="dash-avatar">
+            <UserRound size={18} />
+          </div>
+          <div className="dash-profile-text">
+            <strong>Guest</strong>
+            <button className="dash-link" onClick={onLogin}>
+              Log in to your account
+            </button>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

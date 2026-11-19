@@ -91,3 +91,13 @@ export function duplicateDoc(source, title, content) {
   };
   return saveDocs([copy, ...listDocs()]) ? copy : null;
 }
+
+// Saves the print page setup of a document without changing its modified time
+export function setDocPage(id, page) {
+  const docs = listDocs();
+  const index = docs.findIndex((d) => d.id === id);
+  if (index === -1) return false;
+  const next = [...docs];
+  next[index] = { ...docs[index], page };
+  return saveDocs(next);
+}

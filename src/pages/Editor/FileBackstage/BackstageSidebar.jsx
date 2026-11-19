@@ -14,7 +14,6 @@ const groups = [
     { id: 'info', label: 'Info', icon: Info },
     { id: 'save', label: 'Save', icon: Save },
     { id: 'saveas', label: 'Save As', icon: Copy },
-    // { id: 'history', label: 'History', icon: History },
     { id: 'history', label: 'History', icon: History, muted: true },
     { id: 'print', label: 'Print', icon: Printer },
     { id: 'export', label: 'Export', icon: Download },
@@ -26,14 +25,14 @@ const groups = [
   ],
 ];
 
-function BackstageSidebar({ active, onChange, onBack }) {
+function BackstageSidebar({ active, onChange, onBack, open }) {
   return (
-    <aside className="fb-sidebar">
+    <aside className={`fb-sidebar ${open ? 'open' : ''}`}>
       <button className="fb-back" onClick={onBack} aria-label="Back to document">
         <ArrowLeft size={22} />
       </button>
 
-            {groups.map((group, index) => (
+      {groups.map((group, index) => (
         <div key={index} className="fb-group">
           {group.map(({ id, label, icon: Icon, muted }) => (
             <button
