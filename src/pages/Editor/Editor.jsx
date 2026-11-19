@@ -1,4 +1,3 @@
-
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Quill from 'quill';
@@ -22,6 +21,7 @@ import {
   X,
   UserRound,
   LogIn,
+  LogOut,
   UserPlus
 } from 'lucide-react';
 
@@ -39,6 +39,10 @@ import Ribbon from './ribbon/Ribbon';
 import FileTab from './components/FileTab';
 
 import FileBackstage from './FileBackstage/FileBackstage';
+import SignInRequiredDialog from './components/SignInRequiredDialog';
+import { isSignedIn, canUseTab } from '../../utils/access';
+import { getSession, logoutUser } from '../../services/authService';
+
 
 import {
   getDoc,
@@ -167,6 +171,9 @@ function Editor() {
   const [backstageSection, setBackstageSection] = useState('home');
   const [loadError, setLoadError] = useState(false);
 
+  // Feature that a guest tried to use (shows the "Sign in required" dialog)
+  const [lockedFeature, setLockedFeature] = useState(null);
+
   const [activeTab, setActiveTab] = useState('Home');
 
   // Word / character / page counters
@@ -214,6 +221,9 @@ function Editor() {
   const quillCreated = useRef(false);
   const zoomRef = useRef(100);
 
+  // The signed-in user, or null for a guest
+  const session = getSession();
+
   // Ribbon tabs
   const tabs = [
     'Home',
@@ -247,7 +257,15 @@ function Editor() {
   // FILE BACKSTAGE
   // --------------------------------------------------
 
+  // Guests cannot open it. That also locks the printer icon and Ctrl+P.
   const openBackstage = (section = 'home') => {
+    if (!isSignedIn()) {
+      setLockedFeature(
+        section === 'print' ? 'Printing' : 'The File menu'
+      );
+      return;
+    }
+
     setBackstageSection(section);
     setShowBackstage(true);
   };
@@ -350,6 +368,16 @@ function Editor() {
       document.removeEventListener('mousedown', closeMenu);
     };
   }, []);
+
+  // Log out: back to a guest, still in the editor
+  const handleLogout = () => {
+    if (saveStatus === 'unsaved') saveDocument();
+
+    logoutUser();
+    setMenuOpen(false);
+    setShowBackstage(false);
+    setActiveTab('Home');
+  };
 
   // --------------------------------------------------
   // FULLSCREEN
@@ -939,30 +967,47 @@ function Editor() {
                     </div>
 
                     <div>
-                      <strong>Guest</strong>
-                      <span>You are not signed in</span>
+                      <strong>
+                        {session
+                          ? session.fullName || session.username || 'Account'
+                          : 'Guest'}
+                      </strong>
+                      <span>
+                        {session
+                          ? session.email || 'Signed in'
+                          : 'You are not signed in'}
+                      </span>
                     </div>
                   </div>
 
-                  <button
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setAuthModal('login');
-                    }}
-                  >
-                    <LogIn size={16} />
-                    Log in
-                  </button>
+                  {session ? (
+                    <button onClick={handleLogout}>
+                      <LogOut size={16} />
+                      Log out
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setAuthModal('login');
+                        }}
+                      >
+                        <LogIn size={16} />
+                        Log in
+                      </button>
 
-                  <button
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setAuthModal('signup');
-                    }}
-                  >
-                    <UserPlus size={16} />
-                    Sign up
-                  </button>
+                      <button
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setAuthModal('signup');
+                        }}
+                      >
+                        <UserPlus size={16} />
+                        Sign up
+                      </button>
+                    </>
+                  )}
 
                 </div>
               )}
@@ -1021,12 +1066,14 @@ function Editor() {
 
           <main className="editor-main">
 
-            {/* YOUR ORIGINAL RIBBON */}
+            {/* RIBBON (guests can only use the Home tab) */}
             <Ribbon
               tabs={tabs}
               activeTab={activeTab}
               onSelectTab={setActiveTab}
               onFileClick={() => openBackstage('home')}
+              canUseTab={canUseTab}
+              onLocked={(tab) => setLockedFeature(`The ${tab} tab`)}
               rightSlot={(
                 <button className="share-button">
                   <Share2 size={16} />
@@ -1234,6 +1281,20 @@ function Editor() {
         </div>
       )}
 
+      {/* A GUEST TRIED A FEATURE THAT NEEDS AN ACCOUNT */}
+      <SignInRequiredDialog
+        feature={lockedFeature}
+        onLogin={() => {
+          setLockedFeature(null);
+          setAuthModal('login');
+        }}
+        onSignup={() => {
+          setLockedFeature(null);
+          setAuthModal('signup');
+        }}
+        onClose={() => setLockedFeature(null)}
+      />
+
       {/* DOCUMENT NOT FOUND */}
       {loadError && (
         <div className="dialog-overlay">
@@ -1296,6 +1357,7 @@ function Editor() {
         <Login
           isModal
           onClose={() => setAuthModal(null)}
+          onSuccess={() => setAuthModal(null)}
           onSwitch={switchAuth}
         />
       )}
@@ -1304,6 +1366,7 @@ function Editor() {
         <Signup
           isModal
           onClose={() => setAuthModal(null)}
+          onSuccess={() => setAuthModal(null)}
           onSwitch={switchAuth}
         />
       )}
@@ -1321,3 +1384,4 @@ function Editor() {
 }
 
 export default Editor;
+

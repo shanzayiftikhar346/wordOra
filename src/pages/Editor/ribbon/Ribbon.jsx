@@ -6,10 +6,24 @@ import { RibbonPanel } from './RibbonLayout';
 
 // The whole ribbon: tab bar + the panel of the selected tab.
 // The tab's own content (HomeTab, InsertTab, ...) is passed in as children.
-function Ribbon({ tabs, activeTab, onSelectTab, onFileClick, rightSlot, children }) {
+// "canUseTab" and "onLocked" (optional) lock tabs for guests.
+function Ribbon({
+  tabs,
+  activeTab,
+  onSelectTab,
+  onFileClick,
+  rightSlot,
+  children,
+  canUseTab,
+  onLocked,
+}) {
   const [collapsed, setCollapsed] = useState(false);
 
   const selectTab = (tab) => {
+    if (canUseTab && !canUseTab(tab)) {
+      if (onLocked) onLocked(tab);   // a guest clicked a locked tab
+      return;
+    }
     setCollapsed(false);          // choosing a tab always opens the ribbon again
     onSelectTab(tab);
   };
@@ -23,6 +37,7 @@ function Ribbon({ tabs, activeTab, onSelectTab, onFileClick, rightSlot, children
         onFileClick={onFileClick}
         onToggleCollapse={() => setCollapsed((value) => !value)}
         rightSlot={rightSlot}
+        canUseTab={canUseTab}
       />
 
       <div className={`wo-ribbon-body${collapsed ? ' collapsed' : ''}`}>
