@@ -1,14 +1,20 @@
-
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import loginimg from '../../assets/loginback.png';
+import { registerUser } from '../../services/authService';
 import './Signup.css';
 
-function Signup({ isModal = false, onClose, onSwitch }) {
+function Signup({ isModal = false, onClose, onSwitch, onSuccess }) {
 
+  const navigate = useNavigate();
+
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const goTo = (e, view) => {
     if (!isModal) return;
@@ -20,7 +26,7 @@ function Signup({ isModal = false, onClose, onSwitch }) {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (password !== confirmPassword) {
@@ -28,11 +34,33 @@ function Signup({ isModal = false, onClose, onSwitch }) {
       return;
     }
 
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+
     setError('');
+    setLoading(true);
 
-    alert('Passwords match! Registration can continue.');
+    // Ask the server to create the account (it also signs the user in)
+    try {
+      await registerUser({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
+      });
 
-    // Actual registration will be connected to the backend later.
+      if (isModal) {
+        // Popup inside the editor: close it and stay on the document
+        if (onSuccess) onSuccess();
+      } else {
+        // Full signup page: go to the dashboard
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
   };
 
   const card = (
@@ -60,6 +88,11 @@ function Signup({ isModal = false, onClose, onSwitch }) {
             type="text"
             id="fullname"
             placeholder="Enter your full name"
+            value={fullName}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              setError('');
+            }}
             required
           />
         </div>
@@ -70,6 +103,11 @@ function Signup({ isModal = false, onClose, onSwitch }) {
             type="email"
             id="email"
             placeholder="Enter your email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError('');
+            }}
             required
           />
         </div>
@@ -108,7 +146,7 @@ function Signup({ isModal = false, onClose, onSwitch }) {
           <p className="error-message">{error}</p>
         )}
 
-        <button type="submit">
+        <button type="submit" disabled={loading}>
           Create Account
         </button>
 

@@ -770,3 +770,12 @@
   width: 100%;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
 }
+/* Locked tabs (guests) */
+.wo-tab.locked {
+  opacity: 0.55;
+}
+
+.wo-tab .wo-lock {
+  margin-left: 6px;
+  vertical-align: -1px;
+}

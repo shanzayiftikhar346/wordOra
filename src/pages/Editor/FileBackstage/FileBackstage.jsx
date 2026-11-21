@@ -14,7 +14,8 @@ import ShareSection from './sections/ShareSection';
 import HistorySection from './sections/HistorySection';
 import PrintSection from './sections/PrintSection';
 import ExportSection from './sections/ExportSection';
-import { getSession, clearSession } from '../../../services/authService';
+// import { getSession, clearSession } from '../../../services/authService';
+import { getSession, logoutUser } from '../../../services/authService';
 import './FileBackstage.css';
 
 function FileBackstage({
@@ -23,6 +24,7 @@ function FileBackstage({
   getContent,
   isDirty = false,
   onSave,
+  onRename,
   onBack,
   onMinimize,
   onClose,
@@ -68,7 +70,7 @@ function FileBackstage({
 
   const logout = () =>
     leaveTo(() => {
-      clearSession();
+      logoutUser();
       setUser(null);
       return '/login';
     });
@@ -145,6 +147,7 @@ function FileBackstage({
       <AppTitleBar
         user={user}
         docTitle={doc ? doc.title : ''}
+        onRenameDoc={onRename}
         onAccount={() => setSection('account')}
         onLogin={() => leaveTo(() => '/login')}
         onSignup={() => leaveTo(() => '/signup')}

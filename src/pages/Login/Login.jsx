@@ -1,21 +1,27 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Mail, Lock, ArrowRight, X } from 'lucide-react';
 
 import illustration from '../../assets/illus.png';
 import loginimg from '../../assets/loginback.png';
 
+// import { loginUser } from '../../services/authService';
+import { loginUser, logoutUser } from '../../services/authService';
+
 import './Login.css';
 
-function Login({ isModal = false, onClose, onSwitch }) {
+function Login({ isModal = false, onClose, onSwitch, onSuccess }) {
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   // Login form validation
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
 
     if (!email.trim() && !password.trim()) {
@@ -38,16 +44,45 @@ function Login({ isModal = false, onClose, onSwitch }) {
       return;
     }
 
-    // Temporary message until authentication is connected
-    setError('Invalid email or password. Please try again.');
+    // Ask the server to log in
+    setLoading(true);
+    try {
+      await loginUser({
+        email: email.trim(),
+        password,
+        remember: rememberMe,
+      });
+
+      if (isModal) {
+        // Popup inside the editor: close it and stay on the document
+        if (onSuccess) onSuccess();
+      } else {
+        // Full login page: go to the dashboard
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
   };
 
   // In popup mode, links switch the popup content instead of changing the page
-  const goTo = (e, view) => {
-    if (!isModal) return;
-    e.preventDefault();
-    onSwitch(view);
+    // "Continue as guest": no account. Documents stay in this browser.
+  const continueAsGuest = async () => {
+    if (isModal) {
+      onClose(); // popup inside the editor: just close it
+      return;
+    }
+    await logoutUser(); // makes sure nobody stays signed in
+    navigate('/dashboard');
   };
+
+  // // In popup mode, links switch the popup content instead of changing the page
+  // const goTo = (e, view) => {
+  //   if (!isModal) return;
+  //   e.preventDefault();
+  //   onSwitch(view);
+  // };
 
   const cardContent = (
     <>
@@ -111,15 +146,13 @@ function Login({ isModal = false, onClose, onSwitch }) {
 
         {error && <p className="error-message" role="alert">{error}</p>}
 
-        <button type="submit" className="login-button">
-          Sign In <ArrowRight size={18} />
+        <button type="submit" className="login-button" disabled={loading}>
+          Login In <ArrowRight size={18} />
         </button>
 
         <div className="divider"><span></span><p>or</p><span></span></div>
-
-        <button type="button" className="google-button">
-          <span className="google-letter">G</span>
-          Continue with Google
+        <button type="button" className="google-button" onClick={continueAsGuest}>
+          Continue as guest
         </button>
 
         <p className="login-footer">

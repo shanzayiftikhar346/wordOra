@@ -1,0 +1,30 @@
+{
+  "name": "wordora-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WordOra backend API",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test:sanitizer": "node scripts/test-sanitizer.js",
+    "test:api": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.12.2",
+    "morgan": "^1.12.1",
+    "sanitize-html": "^2.18.2",
+    "zod": "^4.6.7"
+  }
+}

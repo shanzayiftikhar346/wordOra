@@ -9,7 +9,8 @@ import AppTitleBar from '../../components/AppTitleBar';
 import { templates } from './data/templates';
 import { useDocuments } from './hooks/useDocuments';
 import { exportAsWord, exportAsText } from '../../utils/exportDocument';
-import { getSession, clearSession } from '../../services/authService';
+// import { getSession, clearSession } from '../../services/authService';
+import { getSession, logoutUser } from '../../services/authService';
 import { getSettings } from '../../services/settingsService';
 import './Dashboard.css';
 
@@ -41,11 +42,11 @@ function Dashboard() {
   const createFrom = (template) => openDoc(createDocument(template).id);
 
   const logout = () => {
-    clearSession();
+    logoutUser();
     setSession(null);
     navigate('/login');
   };
-
+   
   // Minimize: hide the dashboard and leave a small bar at the bottom-left
   const minimizeApp = () => {
     if (document.fullscreenElement) document.exitFullscreen();
