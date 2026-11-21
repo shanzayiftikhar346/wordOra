@@ -24,6 +24,16 @@ export async function requireAuth(req, res, next) {
         .json({ message: 'Your account could not be found. Please log in again.' });
     }
 
+    // A login made before the last password change is no longer valid
+    if (
+      user.passwordChangedAt &&
+      payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)
+    ) {
+      return res
+        .status(401)
+        .json({ message: 'Your password was changed. Please log in again.' });
+    }
+
     req.user = user;
     next();
   } catch (error) {

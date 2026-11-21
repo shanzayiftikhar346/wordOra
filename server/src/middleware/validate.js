@@ -3,6 +3,12 @@ const FIELD_NAMES = {
   email: 'your email address',
   password: 'your password',
   username: 'a username',
+  currentPassword: 'your current password',
+  newPassword: 'a new password',
+  title: 'a title',
+  content: 'the document content',
+  documents: 'the documents to import',
+  confirm: 'confirm',
 };
 
 // Checks req.body against a zod schema. On a problem it answers with 400

@@ -22,7 +22,10 @@ const userSchema = new mongoose.Schema(
     // select: false means the password hash is never loaded unless we ask for it
     passwordHash: { type: String, required: true, select: false },
 
-    // Used in Stage 6 (forgot password)
+    // When the password last changed. Logins made before this moment stop working.
+    passwordChangedAt: { type: Date },
+
+    // Forgot password: we store only a hash of the reset token, never the token itself
     resetTokenHash: { type: String, select: false },
     resetTokenExpires: { type: Date, select: false },
   },
@@ -35,6 +38,7 @@ const userSchema = new mongoose.Schema(
         delete ret._id;
         delete ret.__v;
         delete ret.passwordHash;
+        delete ret.passwordChangedAt;
         delete ret.resetTokenHash;
         delete ret.resetTokenExpires;
         return ret;

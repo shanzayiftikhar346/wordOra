@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 
 export const COOKIE_NAME = 'wordora_token';
@@ -32,4 +33,9 @@ export function setAuthCookie(res, token, remember) {
 
 export function clearAuthCookie(res) {
   res.clearCookie(COOKIE_NAME, cookieOptions());
+}
+
+// Used for password reset links: we store only this hash in the database
+export function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
 }

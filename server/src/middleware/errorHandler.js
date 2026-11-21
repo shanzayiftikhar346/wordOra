@@ -15,6 +15,16 @@ export function errorHandler(err, req, res, next) { // eslint-disable-line no-un
   } else if (err.type === 'entity.too.large') {
     status = 413;
     message = 'The request is too large.';
+  } else if (err.name === 'ValidationError' && err.errors) {
+    status = 400;
+    const first = Object.values(err.errors)[0];
+    message = (first && first.message) || 'Some of the data is not valid.';
+  } else if (err.name === 'CastError') {
+    status = 400;
+    message = 'Some of the data is not valid.';
+  } else if (err.code === 11000) {
+    status = 409;
+    message = 'That value is already in use.';
   }
 
   // Never show internal details for server errors
