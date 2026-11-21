@@ -1,8 +1,29 @@
 
+
 import { useState, useRef, useEffect } from 'react';
 import Quill from 'quill';
 import RibbonButton from '../ribbon/RibbonButton';
 import { RibbonGroup, RibbonCol } from '../ribbon/RibbonLayout';
+
+// Spreadsheet features
+import SpreadsheetInsertDialog from '../../../components/spreadsheet/SpreadsheetInsertDialog';
+import manager, { createSheet } from '../../../components/spreadsheet/CellReferenceManager';
+import { setupSpreadsheetFeature } from '../../../components/spreadsheet/spreadsheetBlots';
+
+// Additional Insert features
+import FieldDialog from '../../../components/insertFeatures/FieldDialog';
+import {
+  SHAPES,
+  ICONS,
+  svgFor,
+  listBookmarks,
+  setupInsertFeatures,
+  toEmbedVideoUrl
+} from '../../../components/insertFeatures/insertBlots';
+
+// CSS
+import '../../../components/spreadsheet/spreadsheet.css';
+import '../../../components/insertFeatures/insertFeatures.css';
 
 const MAX_IMAGE_WIDTH = 600;
 const MAX_IMAGE_CHARS = 900000;
@@ -95,6 +116,17 @@ function InsertTab({ quill }) {
   const [linkDialog, setLinkDialog] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  // which new dialog is open: 'spreadsheet' | 'table' | 'bookmark' | 'crossref' |
+  // 'smartart' | 'wordart' | 'video' | null
+  const [dialog, setDialog] = useState(null);
+
+  // Hook the spreadsheet / #reference logic and the extra Insert features into this editor
+  useEffect(() => {
+    if (!quill) return;
+    setupSpreadsheetFeature(quill);
+    setupInsertFeatures(quill);
+  }, [quill]);
+
   // Esc closes the link dialog
   useEffect(() => {
     if (!linkDialog) return;
@@ -126,6 +158,208 @@ function InsertTab({ quill }) {
 
     quill.setSelection(range.index + 1, 0, 'silent');
     quill.focus();
+  };
+
+  // ---------- helpers for the new features ----------
+
+  // Insert an embed at the cursor (replacing any selection) and put the caret after it.
+  const insertAtCursor = (type, value) => {
+    if (!quill) return;
+
+    const range = quill.getSelection(true);
+
+    if (range.length > 0) {
+      quill.deleteText(range.index, range.length, 'user');
+    }
+
+    quill.insertEmbed(range.index, type, value, 'user');
+    quill.setSelection(range.index + 1, 0, 'silent');
+    quill.focus();
+  };
+
+  // ---------- Spreadsheet ----------
+
+  const insertSpreadsheet = (rows, cols) => {
+    setDialog(null);
+    if (!quill) return;
+
+    const sheet = createSheet(rows, cols, manager.nextSheetName(quill.root));
+    insertAtCursor('spreadsheet', sheet);
+  };
+
+  // ---------- Table (Quill table module) ----------
+
+  const insertTable = (rows, cols) => {
+    setDialog(null);
+    if (!quill) return;
+
+    const table = quill.getModule('table');
+
+    if (!table || typeof table.insertTable !== 'function') {
+      window.alert(
+        'Tables need the Quill table module. Add  table: true  to the editor modules ' +
+          '(Quill 2) and try again.'
+      );
+      return;
+    }
+
+    quill.focus();
+    table.insertTable(rows, cols);
+  };
+
+  // ---------- Pages: Blank Page / Cover Page ----------
+
+  const insertBlankPage = () => {
+    if (!quill) return;
+
+    const range = quill.getSelection(true);
+
+    quill.insertEmbed(range.index, 'pageBreak', true, 'user');
+    quill.insertText(range.index + 1, '\n', 'user');
+    quill.insertEmbed(range.index + 2, 'pageBreak', true, 'user');
+    quill.setSelection(range.index + 2, 0, 'silent');
+    quill.focus();
+  };
+
+  const insertCoverPage = () => {
+    if (!quill) return;
+
+    const date = new Date().toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
+    const lines = ['Document Title', 'Subtitle', 'Author Name', date];
+
+    quill.insertText(0, lines.join('\n') + '\n', 'user');
+
+    quill.formatLine(0, 1, { header: 1, align: 'center' }, 'user');
+    quill.formatLine(lines[0].length + 1, 1, { align: 'center' }, 'user');
+    quill.formatLine(lines[0].length + lines[1].length + 2, 1, { align: 'center' }, 'user');
+    quill.formatLine(
+      lines[0].length + lines[1].length + lines[2].length + 3,
+      1,
+      { align: 'center' },
+      'user'
+    );
+
+    const end = lines.join('\n').length + 1;
+
+    quill.insertEmbed(end, 'pageBreak', true, 'user');
+    quill.setSelection(0, lines[0].length, 'silent');
+    quill.focus();
+  };
+
+  // ---------- Shapes / Icons ----------
+
+  const insertArt = (kind) => {
+    insertAtCursor('shape', { kind });
+  };
+
+  // ---------- Bookmark / Cross-reference ----------
+
+  const insertBookmark = ({ name }) => {
+    setDialog(null);
+    insertAtCursor('bookmark', { name: name.trim() });
+  };
+
+  const insertCrossRef = ({ name }) => {
+    setDialog(null);
+    insertAtCursor('crossref', { name });
+  };
+
+  // ---------- Header / Footer / Page Number ----------
+
+  const insertHeaderFooter = (variant) => {
+    if (!quill) return;
+
+    const selector = `.wo-textbox[data-variant="${variant}"] .wo-textbox-body`;
+    let body = quill.root.querySelector(selector);
+
+    if (!body) {
+      const index = variant === 'header' ? 0 : Math.max(0, quill.getLength() - 1);
+
+      quill.insertEmbed(index, 'textbox', { text: '', variant }, 'user');
+      body = quill.root.querySelector(selector);
+    }
+
+    if (body) body.focus();
+  };
+
+  const insertPageNumber = () => {
+    if (!quill) return;
+
+    // Cursor inside the header or footer: insert the {page} token. It is replaced by the
+    // real number on EVERY page (see updateRepeatedHeaderFooter in insertBlots.js).
+    const active = document.activeElement;
+
+    if (active && active.closest && active.closest('.wo-textbox-header, .wo-textbox-footer')) {
+      document.execCommand('insertText', false, '{page}');
+      return;
+    }
+
+    // Otherwise add the Footer (if there is none yet) and put {page} in it.
+    let body = quill.root.querySelector('.wo-textbox-footer .wo-textbox-body');
+
+    if (!body) {
+      quill.insertEmbed(Math.max(0, quill.getLength() - 1), 'textbox', { text: '{page}', variant: 'footer' }, 'user');
+      return;
+    }
+
+    if (!body.innerText.includes('{page}')) {
+      body.focus();
+      document.execCommand('insertText', false, ' {page}');
+    }
+  };
+
+  // ---------- Text Box / WordArt / Drop Cap ----------
+
+  const insertTextBox = () => {
+    insertAtCursor('textbox', { text: '', variant: 'box' });
+
+    setTimeout(() => {
+      const boxes = quill.root.querySelectorAll('.wo-textbox-box .wo-textbox-body');
+      const last = boxes[boxes.length - 1];
+      if (last) last.focus();
+    }, 0);
+  };
+
+  const insertWordArt = ({ text, style }) => {
+    setDialog(null);
+    insertAtCursor('wordart', { text: text.trim(), style: Number(style) });
+  };
+
+  const toggleDropCap = () => {
+    if (!quill) return;
+
+    const range = quill.getSelection(true);
+    const [line] = quill.getLine(range.index);
+    const on = line && line.domNode.classList.contains('wo-dropcap-on');
+
+    quill.formatLine(range.index, 1, 'dropcap', on ? false : 'on', 'user');
+  };
+
+  // ---------- SmartArt ----------
+
+  const insertSmartArt = ({ type, items }) => {
+    setDialog(null);
+    insertAtCursor('smartart', {
+      type,
+      items: items.split('\n').map((s) => s.trim()).filter(Boolean)
+    });
+  };
+
+  // ---------- Online video ----------
+
+  const insertVideo = ({ url }) => {
+    setDialog(null);
+
+    const embedUrl = toEmbedVideoUrl(url);
+    const range = quill.getSelection(true);
+
+    quill.insertEmbed(range.index, 'video', embedUrl, 'user');
+    quill.setSelection(range.index + 1, 0, 'silent');
   };
 
   // ---------- Pictures ----------
@@ -302,14 +536,16 @@ function InsertTab({ quill }) {
           size="big"
           icon="cover"
           label="Cover Page"
-          disabled
+          tip="Add a title page at the start"
+          onClick={insertCoverPage}
         />
 
         <RibbonButton
           size="big"
           icon="file"
           label="Blank Page"
-          disabled
+          tip="Insert a blank page"
+          onClick={insertBlankPage}
         />
 
         <RibbonButton
@@ -323,13 +559,31 @@ function InsertTab({ quill }) {
 
       {/* TABLES */}
       <RibbonGroup title="Tables">
-        <RibbonButton
-          size="big"
-          icon="table"
-          label="Table"
-          tip="Insert Table"
-          disabled
-        />
+        <RibbonCol>
+          <RibbonButton
+            showLabel
+            wide
+            icon="table"
+            label="Table"
+            tip="Insert Table"
+            onClick={() => {
+              if (quill) quill.getSelection(true);
+              setDialog('table');
+            }}
+          />
+
+          <RibbonButton
+            showLabel
+            wide
+            icon="table"
+            label="Spreadsheet"
+            tip="Insert an Excel-like spreadsheet"
+            onClick={() => {
+              if (quill) quill.getSelection(true);
+              setDialog('spreadsheet');
+            }}
+          />
+        </RibbonCol>
       </RibbonGroup>
 
       {/* ILLUSTRATIONS */}
@@ -344,9 +598,79 @@ function InsertTab({ quill }) {
         />
 
         <RibbonCol>
-          <RibbonButton showLabel wide icon="shapes" label="Shapes" disabled />
-          <RibbonButton showLabel wide icon="smile" label="Icons" disabled />
-          <RibbonButton showLabel wide icon="smartart" label="SmartArt" disabled />
+          <RibbonButton
+            showLabel
+            wide
+            icon="shapes"
+            label="Shapes"
+            tip="Insert a shape"
+            popup={(close) => (
+              <div className="wo-shape-grid">
+                {Object.keys(SHAPES).map((name) => {
+                  const art = svgFor('shape:' + name);
+
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className="wo-shape-cell"
+                      title={name}
+                      onMouseDown={keep}
+                      onClick={() => {
+                        insertArt('shape:' + name);
+                        close();
+                      }}
+                    >
+                      <svg viewBox={art.viewBox} dangerouslySetInnerHTML={{ __html: art.body }} />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          />
+
+          <RibbonButton
+            showLabel
+            wide
+            icon="smile"
+            label="Icons"
+            tip="Insert an icon"
+            popup={(close) => (
+              <div className="wo-shape-grid">
+                {Object.keys(ICONS).map((name) => {
+                  const art = svgFor('icon:' + name);
+
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className="wo-shape-cell"
+                      title={name}
+                      onMouseDown={keep}
+                      onClick={() => {
+                        insertArt('icon:' + name);
+                        close();
+                      }}
+                    >
+                      <svg viewBox={art.viewBox} dangerouslySetInnerHTML={{ __html: art.body }} />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          />
+
+          <RibbonButton
+            showLabel
+            wide
+            icon="smartart"
+            label="SmartArt"
+            tip="Insert a process, cycle or list graphic"
+            onClick={() => {
+              if (quill) quill.getSelection(true);
+              setDialog('smartart');
+            }}
+          />
         </RibbonCol>
       </RibbonGroup>
 
@@ -361,17 +685,66 @@ function InsertTab({ quill }) {
         />
 
         <RibbonCol>
-          <RibbonButton showLabel wide icon="bookmark" label="Bookmark" disabled />
-          <RibbonButton showLabel wide icon="crossref" label="Cross-reference" disabled />
+          <RibbonButton
+            showLabel
+            wide
+            icon="bookmark"
+            label="Bookmark"
+            tip="Mark a place in the document"
+            onClick={() => {
+              if (quill) quill.getSelection(true);
+              setDialog('bookmark');
+            }}
+          />
+
+          <RibbonButton
+            showLabel
+            wide
+            icon="crossref"
+            label="Cross-reference"
+            tip="Link to a bookmark"
+            onClick={() => {
+              if (!quill) return;
+              quill.getSelection(true);
+
+              if (!listBookmarks(quill).length) {
+                window.alert('There are no bookmarks yet. Insert a bookmark first.');
+                return;
+              }
+
+              setDialog('crossref');
+            }}
+          />
         </RibbonCol>
       </RibbonGroup>
 
       {/* HEADER & FOOTER */}
       <RibbonGroup title="Header & Footer">
         <RibbonCol>
-          <RibbonButton showLabel wide icon="header" label="Header" disabled />
-          <RibbonButton showLabel wide icon="footer" label="Footer" disabled />
-          <RibbonButton showLabel wide icon="pageno" label="Page Number" disabled />
+          <RibbonButton
+            showLabel
+            wide
+            icon="header"
+            label="Header"
+            tip="Add or edit the header"
+            onClick={() => insertHeaderFooter('header')}
+          />
+          <RibbonButton
+            showLabel
+            wide
+            icon="footer"
+            label="Footer"
+            tip="Add or edit the footer"
+            onClick={() => insertHeaderFooter('footer')}
+          />
+          <RibbonButton
+            showLabel
+            wide
+            icon="pageno"
+            label="Page Number"
+            tip="Insert the current page number"
+            onClick={insertPageNumber}
+          />
         </RibbonCol>
       </RibbonGroup>
 
@@ -381,12 +754,30 @@ function InsertTab({ quill }) {
           size="big"
           icon="textbox"
           label="Text Box"
-          disabled
+          tip="Insert a text box"
+          onClick={insertTextBox}
         />
 
         <RibbonCol>
-          <RibbonButton showLabel wide icon="wordart" label="WordArt" disabled />
-          <RibbonButton showLabel wide icon="dropcap" label="Drop Cap" disabled />
+          <RibbonButton
+            showLabel
+            wide
+            icon="wordart"
+            label="WordArt"
+            tip="Insert decorative text"
+            onClick={() => {
+              if (quill) quill.getSelection(true);
+              setDialog('wordart');
+            }}
+          />
+          <RibbonButton
+            showLabel
+            wide
+            icon="dropcap"
+            label="Drop Cap"
+            tip="Turn the first letter of this paragraph into a drop cap"
+            onClick={toggleDropCap}
+          />
         </RibbonCol>
 
         <RibbonCol>
@@ -434,7 +825,11 @@ function InsertTab({ quill }) {
           size="big"
           icon="video"
           label="Online Video"
-          disabled
+          tip="Insert a YouTube or Vimeo video"
+          onClick={() => {
+            if (quill) quill.getSelection(true);
+            setDialog('video');
+          }}
         />
       </RibbonGroup>
 
@@ -447,6 +842,124 @@ function InsertTab({ quill }) {
         style={{ display: 'none' }}
         onChange={onPictureChosen}
       />
+
+      {/* New dialogs */}
+      {dialog === 'spreadsheet' && (
+        <SpreadsheetInsertDialog
+          onInsert={insertSpreadsheet}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog === 'table' && (
+        <SpreadsheetInsertDialog
+          title="Insert Table"
+          maxRows={50}
+          maxCols={20}
+          defaultRows={3}
+          defaultCols={3}
+          onInsert={insertTable}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog === 'bookmark' && (
+        <FieldDialog
+          title="Insert Bookmark"
+          fields={[{ name: 'name', label: 'Bookmark name', placeholder: 'e.g. Introduction' }]}
+          validate={({ name }) => {
+            if (!name.trim()) return 'Type a name first.';
+            if (listBookmarks(quill).includes(name.trim())) return 'A bookmark with this name already exists.';
+            return '';
+          }}
+          onSubmit={insertBookmark}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog === 'crossref' && (
+        <FieldDialog
+          title="Cross-reference"
+          fields={[
+            {
+              name: 'name',
+              label: 'Bookmark',
+              type: 'select',
+              options: listBookmarks(quill).map((n) => ({ value: n, label: n }))
+            }
+          ]}
+          submitLabel="Insert"
+          onSubmit={insertCrossRef}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog === 'smartart' && (
+        <FieldDialog
+          title="Insert SmartArt"
+          fields={[
+            {
+              name: 'type',
+              label: 'Layout',
+              type: 'select',
+              options: [
+                { value: 'process', label: 'Process (boxes with arrows)' },
+                { value: 'cycle', label: 'Cycle' },
+                { value: 'list', label: 'Vertical list' }
+              ]
+            },
+            {
+              name: 'items',
+              label: 'Items (one per line)',
+              type: 'textarea',
+              value: 'Plan\nBuild\nTest\nRelease'
+            }
+          ]}
+          validate={({ items }) =>
+            items.split('\n').some((s) => s.trim()) ? '' : 'Add at least one item.'
+          }
+          submitLabel="Insert"
+          onSubmit={insertSmartArt}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog === 'wordart' && (
+        <FieldDialog
+          title="Insert WordArt"
+          fields={[
+            { name: 'text', label: 'Text', placeholder: 'Your text here' },
+            {
+              name: 'style',
+              label: 'Style',
+              type: 'select',
+              options: [
+                { value: '1', label: 'Blue shadow' },
+                { value: '2', label: 'Sunset gradient' },
+                { value: '3', label: 'Green outline' },
+                { value: '4', label: 'Purple italic' }
+              ]
+            }
+          ]}
+          validate={({ text }) => (text.trim() ? '' : 'Type some text first.')}
+          submitLabel="Insert"
+          onSubmit={insertWordArt}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog === 'video' && (
+        <FieldDialog
+          title="Insert Online Video"
+          fields={[{ name: 'url', label: 'YouTube or Vimeo address', placeholder: 'https://www.youtube.com/watch?v=...' }]}
+          validate={({ url }) =>
+            toEmbedVideoUrl(url) ? '' : 'Only YouTube and Vimeo links are supported.'
+          }
+          submitLabel="Insert"
+          onSubmit={insertVideo}
+          onClose={() => setDialog(null)}
+        />
+      )}
 
       {/* Link dialog */}
       {linkDialog && (
