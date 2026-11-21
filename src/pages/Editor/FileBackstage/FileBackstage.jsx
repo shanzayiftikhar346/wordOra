@@ -24,6 +24,7 @@ function FileBackstage({
   getContent,
   isDirty = false,
   onSave,
+  onRename,
   onBack,
   onMinimize,
   onClose,
@@ -146,6 +147,7 @@ function FileBackstage({
       <AppTitleBar
         user={user}
         docTitle={doc ? doc.title : ''}
+        onRenameDoc={onRename}
         onAccount={() => setSection('account')}
         onLogin={() => leaveTo(() => '/login')}
         onSignup={() => leaveTo(() => '/signup')}

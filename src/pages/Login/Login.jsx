@@ -5,7 +5,8 @@ import { Eye, EyeOff, Mail, Lock, ArrowRight, X } from 'lucide-react';
 import illustration from '../../assets/illus.png';
 import loginimg from '../../assets/loginback.png';
 
-import { loginUser } from '../../services/authService';
+// import { loginUser } from '../../services/authService';
+import { loginUser, logoutUser } from '../../services/authService';
 
 import './Login.css';
 
@@ -66,11 +67,22 @@ function Login({ isModal = false, onClose, onSwitch, onSuccess }) {
   };
 
   // In popup mode, links switch the popup content instead of changing the page
-  const goTo = (e, view) => {
-    if (!isModal) return;
-    e.preventDefault();
-    onSwitch(view);
+    // "Continue as guest": no account. Documents stay in this browser.
+  const continueAsGuest = async () => {
+    if (isModal) {
+      onClose(); // popup inside the editor: just close it
+      return;
+    }
+    await logoutUser(); // makes sure nobody stays signed in
+    navigate('/dashboard');
   };
+
+  // // In popup mode, links switch the popup content instead of changing the page
+  // const goTo = (e, view) => {
+  //   if (!isModal) return;
+  //   e.preventDefault();
+  //   onSwitch(view);
+  // };
 
   const cardContent = (
     <>
@@ -139,10 +151,8 @@ function Login({ isModal = false, onClose, onSwitch, onSuccess }) {
         </button>
 
         <div className="divider"><span></span><p>or</p><span></span></div>
-
-        <button type="button" className="google-button">
-          <span className="google-letter">G</span>
-          Continue with Google
+        <button type="button" className="google-button" onClick={continueAsGuest}>
+          Continue as guest
         </button>
 
         <p className="login-footer">
