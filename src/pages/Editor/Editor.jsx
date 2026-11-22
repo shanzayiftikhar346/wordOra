@@ -58,6 +58,14 @@ import Login from '../Login/Login';
 import Signup from '../Signup/Signup';
 import ForgotPassword from '../ForgotPassword/ForgotPassword';
 
+import {
+  DEFAULT_PAGE_SETUP,
+  getPageDims,
+  loadPageSetup,
+  savePageSetup
+} from '../../components/tabFeatures/layoutFeatures';
+import { setupTabFeatures } from '../../components/tabFeatures/setupTabFeatures';
+
 import './Editor.css';
 
 // --------------------------------------------------
@@ -141,12 +149,9 @@ Quill.register(PageBreakBlot, true);
 // PAGE MEASUREMENTS
 // --------------------------------------------------
 
-const PAGE_WIDTH = 794;
-const PAGE_HEIGHT = 1123;
+// The page size and margins can now be changed from Layout > Page Setup, so the real values
+// come from getPageDims(pageSetup) inside the component. Only the gap between pages is fixed.
 const PAGE_GAP = 24;
-const PAGE_MARGIN = 96;
-
-const CONTENT_HEIGHT = PAGE_HEIGHT - PAGE_MARGIN * 2;
 
 const MIN_ZOOM = 50;
 const MAX_ZOOM = 200;
@@ -222,13 +227,22 @@ function Editor() {
   const editorRef = useRef(null);
   const quillCreated = useRef(false);
   const zoomRef = useRef(100);
-
-  const editsRef = useRef(0);           // how many edits were made so far
+    const editsRef = useRef(0);           // how many edits were made so far
   const nameRef = useRef('');           // the newest document name
   const lastModifiedRef = useRef(null); // "modifiedAt" of the last version we loaded or saved
   const saveChain = useRef(Promise.resolve(true)); // saves run one after another
   const forceNext = useRef(false);      // true after "Keep my version"
   const creatingBlank = useRef(false);  // a new blank document is being made
+
+  // Page setup (Layout tab): size, orientation, margins. Saved per document.
+  const [pageSetup, setPageSetup] = useState(DEFAULT_PAGE_SETUP);
+  const pageDims = getPageDims(pageSetup);
+  const { width: PAGE_WIDTH, height: PAGE_HEIGHT, margin: PAGE_MARGIN } = pageDims;
+  const dimsRef = useRef(pageDims);
+  dimsRef.current = pageDims;
+  const layoutRef = useRef(null); // the pagination function created with the editor
+
+
 
   // The signed-in user, or null for a guest
   const session = getSession();
@@ -625,6 +639,11 @@ function Editor() {
 
     // PAGINATION
     const layoutPages = () => {
+      // current page size / margins (they can change from the Layout tab)
+      const PAGE_HEIGHT = dimsRef.current.height;
+      const PAGE_MARGIN = dimsRef.current.margin;
+      const CONTENT_HEIGHT = PAGE_HEIGHT - PAGE_MARGIN * 2;
+
       const items = [];
 
       Array.from(quillInstance.root.children).forEach((child) => {
@@ -749,7 +768,7 @@ function Editor() {
 
       setCurrentPage(
         Math.floor(
-          top / (PAGE_HEIGHT + PAGE_GAP)
+          top / (dimsRef.current.height + PAGE_GAP)
         ) + 1
       );
     };
@@ -773,8 +792,45 @@ function Editor() {
     updateCounts();
     layoutPages();
 
+    layoutRef.current = layoutPages;
+
+    // Layout / Mailings / Review features that must work on every tab
+    // (read-only protection, spell-check language, merge-field preview ...)
+    setupTabFeatures(quillInstance);
+
     setQuill(quillInstance);
   }, []);
+
+  // --------------------------------------------------
+  // PAGE SETUP (Layout tab)
+  // --------------------------------------------------
+
+  // load the saved page setup of this document
+  useEffect(() => {
+    if (id) setPageSetup(loadPageSetup(id));
+  }, [id]);
+
+  const changePageSetup = (next) => {
+    setPageSetup(next);
+    if (id) savePageSetup(id, next);
+  };
+
+  // after the page size / margins change, paginate again with the new values
+  useEffect(() => {
+    if (layoutRef.current) layoutRef.current();
+  }, [pageSetup]);
+
+  // page number (1-based) of a position in the document (used by the table of contents)
+  const pageOfIndex = (index) => {
+    if (!quill) return 1;
+
+    const top = quill.getBounds(index).top / (zoomRef.current / 100);
+
+    return Math.max(
+      1,
+      Math.floor(top / (dimsRef.current.height + PAGE_GAP)) + 1
+    );
+  };
 
   // --------------------------------------------------
   // LOAD DOCUMENT
@@ -1243,13 +1299,23 @@ function Editor() {
 
               {activeTab === 'Design' && <DesignTab />}
 
-              {activeTab === 'Layout' && <LayoutTab />}
+              {activeTab === 'Layout' && (
+                <LayoutTab
+                  quill={quill}
+                  pageSetup={pageSetup}
+                  setPageSetup={changePageSetup}
+                />
+              )}
 
-              {activeTab === 'References' && <ReferencesTab />}
+              {activeTab === 'References' && (
+                <ReferencesTab quill={quill} pageOf={pageOfIndex} />
+              )}
 
-              {activeTab === 'Mailings' && <MailingsTab />}
+              {activeTab === 'Mailings' && <MailingsTab quill={quill} />}
 
-              {activeTab === 'Review' && <ReviewTab />}
+              {activeTab === 'Review' && (
+                <ReviewTab quill={quill} pageCount={pageCount} />
+              )}
 
               {activeTab === 'View' && (
                 <ViewTab
@@ -1275,6 +1341,7 @@ function Editor() {
                 <div
                   className="document-page"
                   style={{
+                    width: PAGE_WIDTH,
                     height: totalHeight,
                     backgroundImage: pageBackground,
                     transform: `scale(${scale})`,

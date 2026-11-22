@@ -1,0 +1,131 @@
+/* Layout / References / Mailings / Review tabs. Everything is prefixed wo- (or scoped to
+   a .wo- class) so nothing existing is touched. Colors match Editor.css. */
+
+/* ---------- popup menus ---------- */
+.wo-menu-list { display: flex; flex-direction: column; min-width: 210px; padding: 4px; }
+.wo-menu-item {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 7px 10px; border: 0; border-radius: 5px; background: transparent;
+  color: #252b3b; font-size: 13px; text-align: left; cursor: pointer;
+}
+.wo-menu-item:hover:not(:disabled) { background-color: #eeedff; color: #0646b5; }
+.wo-menu-item.active { font-weight: 600; color: #0646b5; }
+.wo-menu-item:disabled { opacity: 0.5; cursor: default; }
+.wo-menu-check { width: 14px; color: #0646b5; flex-shrink: 0; }
+.wo-menu-label { flex: 1; white-space: nowrap; }
+.wo-menu-hint { color: #85899a; font-size: 11px; margin-left: 12px; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.wo-menu-sep { height: 1px; margin: 4px 6px; background: #e5e7ed; }
+
+/* ---------- generic modal content ---------- */
+.wo-modal { max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+.wo-modal-body { overflow-y: auto; margin-bottom: 16px; min-height: 0; }
+.wo-modal .dialog-buttons { flex-wrap: wrap; }
+.wo-modal select, .wo-modal textarea, .link-field select, .link-field textarea {
+  width: 100%; padding: 6px 8px; border: 1px solid #cfd2dc; border-radius: 4px;
+  font: 14px Arial, sans-serif; outline: none; background: #fff; color: #252b3b;
+}
+.wo-modal select, .link-field select { height: 34px; }
+.wo-modal textarea:focus, .wo-modal select:focus { border-color: #0646b5; }
+.wo-empty { padding: 10px 8px; font-size: 13px; color: #7b8091; }
+.wo-hint { margin: 8px 0; font-size: 12px; color: #7b8091; line-height: 1.4; }
+.wo-form-title { margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: #252b3b; }
+.wo-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.wo-check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+
+.wo-link-btn {
+  border: 0; background: none; padding: 2px 6px; color: #0646b5;
+  font-size: 12px; cursor: pointer; border-radius: 4px;
+}
+.wo-link-btn:hover:not(:disabled) { background: #eeedff; }
+.wo-link-btn:disabled { color: #a3a8b8; cursor: default; }
+
+.wo-small-primary {
+  padding: 7px 14px; border: 1px solid #0646b5; border-radius: 5px;
+  background: #0646b5; color: #fff; font-size: 13px; cursor: pointer;
+}
+.wo-small-primary:hover:not(:disabled) { background: #053a99; }
+.wo-small-primary:disabled { opacity: 0.6; cursor: default; }
+
+.wo-row-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.wo-inline-form { display: flex; gap: 6px; }
+.wo-inline-form input, .wo-research-form input {
+  height: 32px; padding: 3px 8px; border: 1px solid #cfd2dc; border-radius: 4px; font-size: 13px; outline: none;
+}
+.wo-research-form { display: flex; gap: 8px; margin-bottom: 8px; }
+.wo-research-form input { flex: 1; }
+.wo-research-actions { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+.wo-research-results, .wo-issue-list, .wo-source-list { max-height: 300px; overflow-y: auto; }
+
+.wo-source-row {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  padding: 8px 6px; border-bottom: 1px solid #eeeef2; font-size: 13px;
+}
+.wo-source-entry { margin-top: 2px; color: #6b7184; font-size: 12px; }
+
+.wo-chip-row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; }
+.wo-chip-btn {
+  padding: 5px 12px; border: 1px solid #d9dbe3; border-radius: 14px;
+  background: #fff; font-size: 13px; cursor: pointer; color: #252b3b;
+}
+.wo-chip-btn:hover { border-color: #0646b5; color: #0646b5; background: #eeedff; }
+.wo-result-box {
+  margin-top: 8px; padding: 10px; background: #f4f5f9; border-radius: 6px;
+  font-size: 14px; white-space: pre-wrap;
+}
+
+/* ---------- data tables (recipients, word count) ---------- */
+.wo-table-scroll { max-height: 320px; overflow: auto; border: 1px solid #e1e3ea; border-radius: 6px; }
+.wo-data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.wo-data-table th, .wo-data-table td { padding: 4px 8px; border-bottom: 1px solid #eeeef2; text-align: left; }
+.wo-data-table th { position: sticky; top: 0; background: #f4f5f9; font-weight: 600; z-index: 1; }
+.wo-data-table td input { width: 100%; min-width: 90px; height: 28px; padding: 2px 6px; border: 1px solid transparent; border-radius: 3px; font-size: 13px; background: transparent; }
+.wo-data-table td input:hover { border-color: #d9dbe3; }
+.wo-data-table td input:focus { border-color: #0646b5; background: #fff; outline: none; }
+.wo-count-table td.wo-num, .wo-count-table th:not(:first-child) { text-align: right; }
+
+.wo-record-info { align-self: center; padding: 0 6px; font-size: 12px; color: #7b8091; white-space: nowrap; }
+
+/* ---------- comments ---------- */
+.wo-comment-card { padding: 10px; margin-bottom: 8px; border: 1px solid #e1e3ea; border-radius: 6px; background: #fffbea; }
+.wo-comment-card.resolved { background: #f4f5f9; opacity: 0.8; }
+.wo-comment-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: #7b8091; }
+.wo-comment-head strong { color: #252b3b; }
+.wo-comment-quote { margin: 4px 0 6px; font-size: 12px; font-style: italic; color: #6b7184; }
+.wo-comment-text { margin: 6px 0; font-size: 13px; white-space: pre-wrap; color: #252b3b; }
+.wo-comment-bubble {
+  position: fixed; right: 24px; bottom: 56px; z-index: 400; width: 260px;
+  padding: 10px 12px; background: #fffbea; border: 1px solid #ecd98a;
+  border-radius: 8px; box-shadow: 0 6px 20px rgba(30, 35, 60, 0.2);
+}
+
+/* text carrying a comment / tracked change in the page */
+.ql-editor [class*="wo-comment-"] { background-color: #fff3b0; border-bottom: 2px solid #f2c200; }
+.ql-editor .wo-track-ins { color: #1a7f37; text-decoration: underline; background: #e9f7ee; }
+.ql-editor .wo-track-del { color: #c62828; text-decoration: line-through; background: #fdeaea; }
+.ql-editor.wo-tracking { box-shadow: inset 3px 0 0 #0646b5; }
+.ql-editor.wo-locked { cursor: default; }
+
+/* ---------- compare ---------- */
+.wo-diff {
+  max-height: 340px; overflow: auto; padding: 10px; border: 1px solid #e1e3ea;
+  border-radius: 6px; font-size: 13px; line-height: 1.6; white-space: pre-wrap;
+}
+.wo-diff-add { background: #e9f7ee; color: #1a7f37; text-decoration: underline; }
+.wo-diff-del { background: #fdeaea; color: #c62828; text-decoration: line-through; }
+
+/* ---------- document content made by the References / Mailings tabs ---------- */
+.ql-editor [class*="wo-caption-"] { font-size: 0.9em; font-style: italic; color: #454b5a; }
+.ql-editor [class*="wo-toc-"] { line-height: 1.5; }
+.ql-editor .wo-noteref-ref, .ql-editor sup[class*="wo-noteref-"] { color: #0646b5; }
+
+.wo-mergefield { background: #fff1d6; border-bottom: 1px dotted #c98a00; border-radius: 2px; padding: 0 1px; }
+.wo-mergefield-preview { background: #e9f7ee; border-bottom-color: #1a7f37; }
+.wo-mergefield-missing { background: #fdeaea; border-bottom-color: #c62828; }
+
+/* the object last clicked in the page (Layout > Arrange acts on it) */
+.ql-editor .wo-object-selected { outline: 2px solid #0646b5; outline-offset: 1px; }
+
+@media (max-width: 700px) {
+  .wo-form-grid { grid-template-columns: 1fr; }
+  .wo-comment-bubble { left: 12px; right: 12px; width: auto; }
+}

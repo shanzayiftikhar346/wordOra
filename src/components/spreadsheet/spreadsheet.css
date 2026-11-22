@@ -1,0 +1,257 @@
+
+/* Spreadsheet + #reference styles. Everything is prefixed wo- to avoid touching existing UI. */
+
+.wo-sheet {
+  margin: 10px 0;
+  user-select: none;
+}
+
+.wo-sheet-box {
+  border: 1px solid #c6c6c6;
+  background: #fff;
+  border-radius: 3px;
+  font: 13px/1.2 'Segoe UI', Calibri, Arial, sans-serif;
+  color: #1f1f1f;
+  max-width: 100%;
+}
+
+.wo-sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: #0646b5;
+  color: #fff;
+}
+
+.wo-sheet-name {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #fff;
+  font-weight: 600;
+  font-size: 12px;
+  width: 140px;
+  padding: 1px 4px;
+}
+
+.wo-sheet-name:focus {
+  background: #fff;
+  color: #1f1f1f;
+  outline: none;
+  border-color: #3c6fc7;
+}
+
+.wo-sheet-dims {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+/* formula bar */
+.wo-fbar {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #d4d4d4;
+  background: #f7f7f7;
+  height: 28px;
+}
+
+.wo-fbar-ref {
+  width: 64px;
+  text-align: center;
+  font-weight: 600;
+  border-right: 1px solid #d4d4d4;
+  height: 100%;
+  line-height: 28px;
+  background: #fff;
+}
+
+.wo-fbar-fx {
+  padding: 0 8px;
+  font-style: italic;
+  color: #666;
+  border-right: 1px solid #d4d4d4;
+  height: 100%;
+  line-height: 28px;
+}
+
+.wo-fbar-input {
+  flex: 1;
+  height: 100%;
+  border: 0;
+  padding: 0 8px;
+  font: inherit;
+  background: #fff;
+  outline: none;
+  min-width: 0;
+}
+
+.wo-fbar-input:focus {
+  box-shadow: inset 0 0 0 1px #3c6fc7;
+}
+
+/* grid */
+.wo-sheet-scroll {
+  overflow: auto;
+  max-height: 420px;
+  outline: none;
+  background: #fff;
+}
+
+.wo-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.wo-grid th,
+.wo-grid td {
+  border-right: 1px solid #e1e1e1;
+  border-bottom: 1px solid #e1e1e1;
+  padding: 0;
+  overflow: hidden;
+}
+
+.wo-colhead,
+.wo-rowhead,
+.wo-corner {
+  position: sticky;
+  background: #f3f3f3;
+  color: #444;
+  font-weight: 400;
+  text-align: center;
+  font-size: 12px;
+  z-index: 2;
+}
+
+.wo-colhead {
+  top: 0;
+  height: 22px;
+}
+
+.wo-rowhead {
+  left: 0;
+  width: 44px;
+}
+
+.wo-corner {
+  top: 0;
+  left: 0;
+  z-index: 3;
+  height: 22px;
+}
+
+.wo-colhead.hl,
+.wo-rowhead.hl {
+  background: #e3edff;
+  color: #3c6fc7;
+  font-weight: 600;
+}
+
+.wo-rs {
+  position: absolute;
+  z-index: 4;
+}
+
+.wo-colhead,
+.wo-rowhead {
+  position: sticky;
+}
+
+.wo-rs-col {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  cursor: col-resize;
+}
+
+.wo-rs-row {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  cursor: row-resize;
+}
+
+.wo-cell {
+  position: relative;
+  cursor: cell;
+  background: #fff;
+}
+
+.wo-cell-text {
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 24px;
+}
+
+.wo-cell.in-range {
+  background: #e3edff;
+}
+
+.wo-cell.selected {
+  box-shadow: inset 0 0 0 2px #3c6fc7;
+  background: #fff;
+}
+
+.wo-cell-input {
+  width: 100%;
+  height: 100%;
+  min-height: 24px;
+  box-sizing: border-box;
+  border: 0;
+  padding: 0 6px;
+  font: inherit;
+  outline: 2px solid #3c6fc7;
+  outline-offset: -2px;
+  background: #fff;
+}
+
+/* #references inside the document */
+.wo-cellref {
+  background: #e3edff;
+  border-bottom: 1px dotted #3c6fc7;
+  border-radius: 2px;
+  padding: 0 1px;
+  cursor: default;
+}
+
+.wo-cellref-empty {
+  background: #f4f4f4;
+  border-bottom-color: #999;
+}
+
+.wo-cellref-error {
+  background: #fdeaea;
+  color: #b42318;
+  border-bottom-color: #b42318;
+  font-size: 0.85em;
+}
+
+.wo-chip-menu {
+  position: fixed;
+  z-index: 10000;
+  background: #fff;
+  border: 1px solid #c6c6c6;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  border-radius: 4px;
+  padding: 4px 0;
+  min-width: 230px;
+}
+
+.wo-chip-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 6px 12px;
+  font: 13px 'Segoe UI', Arial, sans-serif;
+  cursor: pointer;
+}
+
+.wo-chip-menu button:hover {
+  background: #e3edff;
+}
