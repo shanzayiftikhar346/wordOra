@@ -162,7 +162,12 @@ export async function updateTitle(req, res) {
 
 // ----------------------------------------------------------------------------
 // Save content (manual save and autosave)
-//   body: { content, title?, autosave? }
+//   body: { content, title?, autosave?, baseModifiedAt?, force? }
+//
+// Conflicts: the browser sends the "modifiedAt" it last saw as baseModifiedAt.
+// If the document was saved somewhere else since then (another tab or device),
+// the answer is 409 with code "conflict" and nothing is overwritten.
+// Sending { "force": true } saves anyway.
 // ----------------------------------------------------------------------------
 export async function saveContent(req, res) {
   const document = await Document.findOne({ _id: req.params.id, owner: req.user._id });
@@ -174,7 +179,19 @@ export async function saveContent(req, res) {
       .json({ message: 'This document is in the trash. Restore it before editing.' });
   }
 
-  const { content, title, autosave } = req.body;
+  const { content, title, autosave, baseModifiedAt, force } = req.body;
+
+  if (force !== true && baseModifiedAt) {
+    const base = new Date(baseModifiedAt).getTime();
+    if (!Number.isNaN(base) && document.modifiedAt.getTime() > base) {
+      return res.status(409).json({
+        code: 'conflict',
+        message:
+          'This document was changed somewhere else (another tab or device) since you opened it.',
+        modifiedAt: document.modifiedAt,
+      });
+    }
+  }
 
   document.content = sanitizeContent(content);
   if (title !== undefined) document.title = cleanTitle(title) || DEFAULT_TITLE;

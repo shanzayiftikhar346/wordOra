@@ -13,6 +13,7 @@ import {
   changePassword,
   forgotPassword,
   resetPassword,
+  deleteAccount,
 } from '../controllers/authController.js';
 
 const router = Router();
@@ -79,6 +80,10 @@ const resetSchema = z.object({
   password: passwordRule,
 });
 
+const deleteAccountSchema = z.object({
+  password: z.string().min(1, 'Please enter your password.'),
+});
+
 router.post('/register', authLimiter, validate(registerSchema), register);
 router.post('/login', authLimiter, validate(loginSchema), login);
 router.post('/logout', logout);
@@ -99,6 +104,14 @@ router.post(
   authLimiter,
   validate(resetSchema),
   catchAsync(resetPassword)
+);
+
+router.delete(
+  '/account',
+  requireAuth,
+  authLimiter,
+  validate(deleteAccountSchema),
+  catchAsync(deleteAccount)
 );
 
 export default router;
