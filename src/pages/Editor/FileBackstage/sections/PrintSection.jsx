@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { Printer } from 'lucide-react';
-import { getDoc, setDocPage } from '../../../../services/documentService';
+import { documentStore } from '../../../../services/documentStore';
 import { PAPER_SIZES, printHtml } from '../../../../utils/printDocument';
 import {
   MARGINS, SCALES, getPageSetup, paginate, pageCss, pageMarkup,
@@ -50,9 +50,9 @@ function PagePreview({ pagination }) {
   return <div ref={hostRef} />;
 }
 
-function PrintSection({ doc, getContent }) {
+function PrintSection({ doc, getContent, onDocUpdate }) {
   const [setup, setSetup] = useState(() =>
-    getPageSetup(doc ? getDoc(doc.id) || doc : null)
+    getPageSetup(doc || null)
   );
   const [content] = useState(() => (getContent ? getContent() : doc ? doc.content : ''));
   const [rangeMode, setRangeMode] = useState('all');
@@ -84,7 +84,8 @@ function PrintSection({ doc, getContent }) {
   const change = (patch) => {
     const next = { ...setup, ...patch };
     setSetup(next);
-    setDocPage(doc.id, next);
+    documentStore.setPage(doc.id, next).catch(() => {});
+    if (onDocUpdate) onDocUpdate({ page: next });
   };
 
   const print = () => {

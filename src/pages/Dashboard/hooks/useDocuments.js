@@ -1,71 +1,120 @@
-import { useState, useRef } from 'react';
-import { templates } from '../data/templates';
-import { loadDocs, saveDocs, makeDoc } from '../../../services/documentService';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { documentStore } from '../../../services/documentStore';
 
-function seedDocs() {
-  const hoursAgo = (h) => new Date(Date.now() - h * 3600000).toISOString();
-  const seeds = [
-    { t: 'project-proposal', title: 'Website Redesign Proposal', h: 2, starred: true },
-    { t: 'meeting-notes', title: 'Weekly Team Meeting', h: 26, starred: false },
-    { t: 'academic-assignment', title: 'Web Technologies Assignment', h: 70, starred: true },
-    { t: 'resume', title: 'My Resume', h: 200, starred: false },
-  ];
-
-  return seeds.map(({ t, title, h, starred }) => ({
-    ...makeDoc(templates.find((tpl) => tpl.id === t), title),
-    starred,
-    createdAt: hoursAgo(h + 24),
-    modifiedAt: hoursAgo(h),
-    openedAt: hoursAgo(h),
-  }));
-}
-
+// The documents of the dashboard. They come from the server for signed-in
+// users and from this browser for guests (see documentStore).
 export function useDocuments() {
-  const [docs, setDocs] = useState(() => {
-    const stored = loadDocs();
-    if (stored) return stored;
-    const seeded = seedDocs();
-    saveDocs(seeded);
-    return seeded;
-  });
-  const docsRef = useRef(docs);
+  const [docs, setDocs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const mounted = useRef(true);
 
-  // Save immediately so the editor page can find a new document right away
-  const commit = (next) => {
-    docsRef.current = next;
-    saveDocs(next);
-    setDocs(next);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const reload = useCallback(async () => {
+    try {
+      const list = await documentStore.list();
+      if (mounted.current) {
+        setDocs(list);
+        setError('');
+      }
+    } catch (err) {
+      if (mounted.current) setError(err.message || 'Could not load your documents.');
+    } finally {
+      if (mounted.current) setLoading(false);
+    }
+  }, []);
+
+  // The first load
+  useEffect(() => {
+    documentStore
+      .list()
+      .then((list) => {
+        if (mounted.current) setDocs(list);
+      })
+      .catch((err) => {
+        if (mounted.current) setError(err.message || 'Could not load your documents.');
+      })
+      .finally(() => {
+        if (mounted.current) setLoading(false);
+      });
+  }, []);
+
+  const clearError = () => setError('');
+
+  // Runs an action. On a problem the message is shown and null is returned.
+  const run = async (action, fallback) => {
+    try {
+      setError('');
+      return await action();
+    } catch (err) {
+      if (mounted.current) setError(err.message || fallback);
+      return null;
+    }
   };
 
-  const change = (id, changes) =>
-    commit(docsRef.current.map((d) => (d.id === id ? { ...d, ...changes } : d)));
+  const patch = (id, changes) =>
+    setDocs((list) => list.map((d) => (d.id === id ? { ...d, ...changes } : d)));
 
-  const createDocument = (template) => {
-    const doc = makeDoc(template);
-    commit([doc, ...docsRef.current]);
-    return doc;
-  };
+  // Answers with the new document (or null if it could not be created)
+  const createDocument = (template) =>
+    run(async () => {
+      const doc = await documentStore.create(template);
+      setDocs((list) => [doc, ...list]);
+      return doc;
+    }, 'Could not create the document.');
 
   const renameDocument = (id, title) =>
-    change(id, {
-      title: title.trim() || 'Untitled document',
-      modifiedAt: new Date().toISOString(),
-    });
+    run(async () => {
+      const updated = await documentStore.rename(id, title.trim() || 'Untitled document');
+      patch(id, { title: updated.title, modifiedAt: updated.modifiedAt });
+    }, 'Could not rename the document.');
 
   const toggleStar = (id) => {
-    const doc = docsRef.current.find((d) => d.id === id);
-    if (doc) change(id, { starred: !doc.starred });
+    const doc = docs.find((d) => d.id === id);
+    if (!doc) return null;
+
+    return run(async () => {
+      await documentStore.setStarred(id, !doc.starred);
+      patch(id, { starred: !doc.starred });
+    }, 'Could not change the star.');
   };
 
-  const moveToTrash = (id) => change(id, { trashed: true });
-  const restore = (id) => change(id, { trashed: false });
-  const deleteForever = (id) => commit(docsRef.current.filter((d) => d.id !== id));
-  const emptyTrash = () => commit(docsRef.current.filter((d) => !d.trashed));
-  const resetDocuments = () => commit(seedDocs());
-  const clearDocuments = () => commit([]);
+  const moveToTrash = (id) =>
+    run(async () => {
+      await documentStore.trash(id);
+      patch(id, { trashed: true });
+    }, 'Could not move the document to the trash.');
+
+  const restore = (id) =>
+    run(async () => {
+      await documentStore.restore(id);
+      patch(id, { trashed: false });
+    }, 'Could not restore the document.');
+
+  const deleteForever = (id) =>
+    run(async () => {
+      await documentStore.deleteForever(id);
+      setDocs((list) => list.filter((d) => d.id !== id));
+    }, 'Could not delete the document.');
+
+  const emptyTrash = () =>
+    run(async () => {
+      await documentStore.emptyTrash();
+      setDocs((list) => list.filter((d) => !d.trashed));
+    }, 'Could not empty the trash.');
 
   return {
     docs,
+    loading,
+    error,
+    clearError,
+    reload,
     createDocument,
     renameDocument,
     toggleStar,
@@ -73,7 +122,5 @@ export function useDocuments() {
     restore,
     deleteForever,
     emptyTrash,
-    resetDocuments,
-    clearDocuments,
   };
 }

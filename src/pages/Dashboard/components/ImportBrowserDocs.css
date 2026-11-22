@@ -1,0 +1,60 @@
+.imp-text {
+  margin: 0 0 12px;
+  color: #4a5160;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.imp-list {
+  max-height: 260px;
+  margin: 0 0 14px;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid #e3e6ee;
+  border-radius: 8px;
+  list-style: none;
+}
+
+.imp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid #eef0f5;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.imp-list li:last-child .imp-row {
+  border-bottom: 0;
+}
+
+.imp-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #2b2f3a;
+  font-weight: 600;
+}
+
+.imp-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: #3b5fa8;
+  font-size: 12px;
+}
+
+.imp-date {
+  color: #7b8394;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.imp-error {
+  margin: 0 0 12px;
+  color: #c0392b;
+  font-size: 14px;
+}

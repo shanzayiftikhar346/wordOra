@@ -1,3 +1,6 @@
+import { apiRequest } from './apiClient';
+import { getSession } from './sessionStore';
+
 const KEY = 'wordora_settings_v1';
 
 export const FONT_OPTIONS = [
@@ -31,7 +34,12 @@ export const DEFAULT_SETTINGS = {
   printOrientation: 'portrait',
 };
 
-export function getSettings() {
+// Settings of the signed-in user. They live on the server and are loaded once
+// after login (loadSettings), so getSettings() can stay instant.
+// Guests keep their settings in this browser, as before.
+let accountSettings = null;
+
+function readGuestSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY)) || {};
     return { ...DEFAULT_SETTINGS, ...saved };
@@ -40,8 +48,51 @@ export function getSettings() {
   }
 }
 
-export function saveSettings(changes) {
-  const next = { ...getSettings(), ...changes };
+export function getSettings() {
+  if (getSession()) return { ...DEFAULT_SETTINGS, ...(accountSettings || {}) };
+  return readGuestSettings();
+}
+
+// Loads the settings of the signed-in user from the server.
+// If that fails, the defaults are used until the next try.
+export async function loadSettings() {
+  if (!getSession()) {
+    accountSettings = null;
+    return getSettings();
+  }
+
+  try {
+    const { settings } = await apiRequest('/settings');
+    accountSettings = settings;
+  } catch (error) {
+    console.error('Could not load settings', error);
+  }
+  return getSettings();
+}
+
+// Called when someone logs out, so the next person never sees these settings
+export function resetSettings() {
+  accountSettings = null;
+}
+
+// Saves some settings. Resolves to all settings, or null if saving failed.
+export async function saveSettings(changes) {
+  if (getSession()) {
+    const previous = accountSettings;
+    accountSettings = { ...getSettings(), ...changes };
+
+    try {
+      const { settings } = await apiRequest('/settings', { method: 'PATCH', body: changes });
+      accountSettings = settings;
+      return getSettings();
+    } catch (error) {
+      console.error('Could not save settings', error);
+      accountSettings = previous;
+      return null;
+    }
+  }
+
+  const next = { ...readGuestSettings(), ...changes };
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
     return next;

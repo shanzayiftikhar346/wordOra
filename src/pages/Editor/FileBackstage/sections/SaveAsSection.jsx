@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   FileText, Cloud, Monitor, Globe, Plus, FolderOpen, Download,
 } from 'lucide-react';
-import { duplicateDoc, listDocs } from '../../../../services/documentService';
+import { documentStore } from '../../../../services/documentStore';
 import { htmlToText } from '../../../../utils/helpers';
 import { validateFileName, cleanFileName } from '../../../../utils/fileName';
 import { FORMATS, downloadFile } from '../../../../utils/fileExport';
@@ -84,7 +84,7 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
   };
 
   // 1) A new WordOra document (a copy with its own ID)
-  const saveCopy = () => {
+  const saveCopy = async () => {
     setNotice(null);
     const title = copyName.trim();
 
@@ -104,7 +104,9 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
       return;
     }
 
-    const exists = listDocs().some(
+    // if the list cannot be loaded, the "same name" question is skipped
+    const allDocs = await documentStore.list().catch(() => []);
+    const exists = allDocs.some(
       (d) => !d.trashed && d.title.trim().toLowerCase() === title.toLowerCase()
     );
     if (
@@ -116,7 +118,9 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
       return;
     }
 
-    const copy = duplicateDoc(doc, title, prepared.content);
+    const copy = await documentStore
+      .duplicate(doc.id, { title, content: prepared.content })
+      .catch(() => null);
     if (!copy) {
       setNotice({
         type: 'error',

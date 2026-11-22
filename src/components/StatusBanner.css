@@ -1,0 +1,30 @@
+.wo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid #f3c2c2;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #a12626;
+  font-size: 14px;
+}
+
+.wo-banner-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.wo-banner-close:hover {
+  background: rgba(161, 38, 38, 0.12);
+}

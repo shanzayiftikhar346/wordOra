@@ -25,6 +25,8 @@ function FileBackstage({
   isDirty = false,
   onSave,
   onRename,
+  onRestored,
+  onDocUpdate,
   onBack,
   onMinimize,
   onClose,
@@ -76,14 +78,14 @@ function FileBackstage({
     });
 
   // Uses the editor's own save function
-  const runSave = () => {
+  const runSave = async () => {
     if (!onSave) {
       setSaveResult({ status: 'unavailable' });
       return;
     }
     let ok = false;
     try {
-      ok = onSave() === true;
+      ok = (await onSave({ silent: true })) === true;
     } catch {
       ok = false;
     }
@@ -114,7 +116,9 @@ function FileBackstage({
   } else if (section === 'open') {
     content = <OpenSection leaveTo={leaveTo} />;
   } else if (section === 'share') {
-    content = <ShareSection doc={doc} getContent={getContent} />;
+    content = (
+      <ShareSection doc={doc} getContent={getContent} onDocUpdate={onDocUpdate} />
+    );
   } else if (section === 'info') {
     content = <InfoSection doc={doc} getContent={getContent} />;
   } else if (section === 'save') {
@@ -131,9 +135,13 @@ function FileBackstage({
       />
     );
   } else if (section === 'history') {
-    content = <HistorySection doc={doc} />;
+    content = (
+      <HistorySection doc={doc} askConfirm={askConfirm} onRestored={onRestored} />
+    );
   } else if (section === 'print') {
-    content = <PrintSection doc={doc} getContent={getContent} />;
+    content = (
+      <PrintSection doc={doc} getContent={getContent} onDocUpdate={onDocUpdate} />
+    );
   } else if (section === 'export') {
     content = <ExportSection doc={doc} getContent={getContent} />;
   } else if (section === 'account') {

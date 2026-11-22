@@ -1,26 +1,9 @@
 import { apiRequest } from './apiClient';
+import { getSession, setSession, clearSession } from './sessionStore';
+import { loadSettings, resetSettings } from './settingsService';
 
-const SESSION_KEY = 'wordora_session';
-
-// The signed-in user, or null for a guest.
-// This is only a saved copy of the user's name and email so the screens can
-// show it right away. The real login is the secure cookie held by the browser.
-export function getSession() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function setSession(user) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-}
-
-export function clearSession() {
-  localStorage.removeItem(SESSION_KEY);
-}
+// Other files import these from here
+export { getSession, setSession, clearSession };
 
 // Creates an account on the server and signs the user in
 export async function registerUser({ fullName, email, password }) {
@@ -29,6 +12,7 @@ export async function registerUser({ fullName, email, password }) {
     body: { fullName, email, password },
   });
   setSession(user);
+  await loadSettings();
   return user;
 }
 
@@ -39,12 +23,14 @@ export async function loginUser({ email, password, remember }) {
     body: { email, password, remember: remember === true },
   });
   setSession(user);
+  await loadSettings();
   return user;
 }
 
 // Signs out on this screen right away, then tells the server to end the login
 export async function logoutUser() {
   clearSession();
+  resetSettings();
   try {
     await apiRequest('/auth/logout', { method: 'POST' });
   } catch {
@@ -59,18 +45,49 @@ export async function refreshSession() {
   try {
     const { user } = await apiRequest('/auth/me');
     setSession(user);
+    await loadSettings();
     return user;
   } catch (error) {
-    if (error.status === 401) clearSession();
+    if (error.status === 401) {
+      clearSession();
+      resetSettings();
+    }
     return getSession();
   }
 }
 
-// Local only until Stage 6, when this becomes a server request
-export function updateProfile(changes) {
-  const session = getSession();
-  if (!session) return null;
-  const next = { ...session, ...changes };
-  setSession(next);
-  return next;
+// Changes the full name and/or username on the server
+export async function updateProfile(changes) {
+  const { user } = await apiRequest('/auth/profile', { method: 'PATCH', body: changes });
+  setSession(user);
+  return user;
+}
+
+export async function changePassword({ currentPassword, newPassword }) {
+  const data = await apiRequest('/auth/password', {
+    method: 'PATCH',
+    body: { currentPassword, newPassword },
+  });
+  if (data.user) setSession(data.user);
+  return data.message;
+}
+
+// Deletes the account and every document in it
+export async function deleteAccount(password) {
+  await apiRequest('/auth/account', { method: 'DELETE', body: { password } });
+  clearSession();
+  resetSettings();
+}
+
+export async function forgotPassword(email) {
+  const data = await apiRequest('/auth/forgot-password', { method: 'POST', body: { email } });
+  return data.message;
+}
+
+export async function resetPassword(token, password) {
+  const data = await apiRequest(`/auth/reset-password/${encodeURIComponent(token)}`, {
+    method: 'POST',
+    body: { password },
+  });
+  return data.message;
 }

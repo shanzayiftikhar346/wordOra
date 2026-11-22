@@ -1,8 +1,31 @@
+import { useState } from 'react';
 import { Mail, ArrowLeft, X } from 'lucide-react';
 import loginimg from '../../assets/loginback.png';
+import { forgotPassword } from '../../services/authService';
 import './ForgotPassword.css';
+import '../ResetPassword/AuthMessages.css';
 
 function ForgotPassword({ isModal = false, onClose, onSwitch }) {
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    setLoading(true);
+
+    try {
+      const message = await forgotPassword(email.trim());
+      setNotice(message);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const goTo = (e, view) => {
     if (!isModal) return;
@@ -35,15 +58,36 @@ function ForgotPassword({ isModal = false, onClose, onSwitch }) {
         </p>
       </div>
 
-      <form>
+      <form onSubmit={handleSubmit}>
         <label htmlFor="email">Email Address</label>
 
         <div className="forgot-input">
           <Mail size={21} />
-          <input type="email" id="email" placeholder="Enter your email address" required />
+          <input
+            type="email"
+            id="email"
+            placeholder="Enter your email address"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError('');
+            }}
+            required
+          />
         </div>
 
-        <button type="submit">Send Reset Link</button>
+        {error && (
+          <p className="error-message" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="auth-success-message" role="status">
+            {notice}
+          </p>
+        )}
+
+        <button type="submit" disabled={loading}>Send Reset Link</button>
       </form>
 
       <a href="/login" className="back-login" onClick={(e) => goTo(e, 'login')}>

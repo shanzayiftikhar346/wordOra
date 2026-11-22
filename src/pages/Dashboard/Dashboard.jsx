@@ -12,6 +12,10 @@ import { exportAsWord, exportAsText } from '../../utils/exportDocument';
 // import { getSession, clearSession } from '../../services/authService';
 import { getSession, logoutUser } from '../../services/authService';
 import { getSettings } from '../../services/settingsService';
+import { documentStore } from '../../services/documentStore';
+import StatusBanner from '../../components/StatusBanner';
+import ImportBrowserDocs from './components/ImportBrowserDocs';
+import SignInRequiredDialog from '../Editor/components/SignInRequiredDialog';
 import './Dashboard.css';
 
 function Dashboard() {
@@ -21,9 +25,15 @@ function Dashboard() {
   const [session, setSession] = useState(getSession);
   const [isMinimized, setIsMinimized] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const [lockedFeature, setLockedFeature] = useState(null);
+  const [notice, setNotice] = useState('');
 
   const {
     docs,
+    loading,
+    error,
+    clearError,
+    reload,
     createDocument,
     renameDocument,
     toggleStar,
@@ -39,7 +49,10 @@ function Dashboard() {
   const blank = templates.find((t) => t.id === 'blank');
 
   const openDoc = (id) => navigate(`/editor/${id}`);
-  const createFrom = (template) => openDoc(createDocument(template).id);
+  const createFrom = async (template) => {
+    const doc = await createDocument(template);
+    if (doc) openDoc(doc.id);
+  };
 
   const logout = () => {
     logoutUser();
@@ -66,6 +79,22 @@ function Dashboard() {
     setNavOpen(false);
   };
 
+  // Guests cannot export. Signed-in users download the whole document.
+  const download = async (doc, exporter) => {
+    if (!session) {
+      setLockedFeature('Downloading a document');
+      return;
+    }
+
+    try {
+      const full = await documentStore.get(doc.id);
+      if (!full) throw new Error('not found');
+      exporter(full);
+    } catch {
+      setNotice('Could not download this document. Please try again.');
+    }
+  };
+
   const actions = {
     open: openDoc,
     rename: renameDocument,
@@ -76,8 +105,8 @@ function Dashboard() {
       window.confirm('Delete this document permanently?') && deleteForever(id),
     emptyTrash: () =>
       window.confirm('Permanently delete everything in Trash?') && emptyTrash(),
-    exportWord: exportAsWord,
-    exportText: exportAsText,
+    exportWord: (doc) => download(doc, exportAsWord),
+    exportText: (doc) => download(doc, exportAsText),
   };
 
   const counts = {
@@ -149,6 +178,10 @@ function Dashboard() {
     );
   }
 
+  if (loading) {
+    content = <p className="dash-empty">Loading your documents…</p>;
+  }
+
   return (
     <>
       <div className={`dash-app ${isMinimized ? 'is-hidden' : ''}`}>
@@ -183,7 +216,16 @@ function Dashboard() {
               onQuery={setQuery}
               onNew={() => createFrom(blank)}
             />
-            <div className="dash-content">{content}</div>
+            <div className="dash-content">
+              <StatusBanner
+                message={notice || error}
+                onClose={() => {
+                  setNotice('');
+                  clearError();
+                }}
+              />
+              {content}
+            </div>
           </main>
         </div>
       </div>
@@ -214,6 +256,15 @@ function Dashboard() {
           </div>
         </div>
       )}
+
+      <SignInRequiredDialog
+        feature={lockedFeature}
+        onLogin={() => navigate('/login')}
+        onSignup={() => navigate('/signup')}
+        onClose={() => setLockedFeature(null)}
+      />
+
+      {session && <ImportBrowserDocs user={session} onImported={reload} />}
     </>
   );
 }

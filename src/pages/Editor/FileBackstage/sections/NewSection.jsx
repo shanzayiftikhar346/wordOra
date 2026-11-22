@@ -1,9 +1,16 @@
 import { templates } from '../../../Dashboard/data/templates';
-import { createDoc } from '../../../../services/documentService';
+import { documentStore } from '../../../../services/documentStore';
 import { TemplateCard } from '../parts';
 
 function NewSection({ leaveTo }) {
-  const create = (template) => leaveTo(() => `/editor/${createDoc(template).id}`);
+  const create = async (template) => {
+    try {
+      const created = await documentStore.create(template);
+      leaveTo(() => `/editor/${created.id}`);
+    } catch (error) {
+      window.alert((error && error.message) || 'Could not create the document.');
+    }
+  };
   const blank = templates.find((t) => t.id === 'blank');
   const others = templates.filter((t) => t.id !== 'blank');
 

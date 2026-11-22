@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import {
   getSettings, saveSettings, FONT_OPTIONS, SIZE_OPTIONS, SORT_OPTIONS,
 } from '../../services/settingsService';
-import { listDocs, saveDocs } from '../../services/documentService';
+import { documentStore } from '../../services/documentStore';
+import { getSession } from '../../services/authService';
 import { exportAllAsJson } from '../../utils/exportDocument';
 import { PAPER_SIZES } from '../../utils/printDocument';
 import './Settings.css';
@@ -52,8 +53,8 @@ function Settings() {
     window.setTimeout(() => setNotice(''), 2000);
   };
 
-  const update = (changes) => {
-    const next = saveSettings(changes);
+  const update = async (changes) => {
+    const next = await saveSettings(changes);
     if (!next) {
       flash('Could not save this setting.');
       return;
@@ -64,19 +65,47 @@ function Settings() {
 
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/dashboard'));
 
-  const downloadAll = () => {
-    const docs = listDocs();
-    if (docs.length === 0) {
-      flash('There are no documents to download.');
-      return;
+  const signedIn = Boolean(getSession());
+  const [docCount, setDocCount] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    documentStore
+      .list()
+      .then((list) => {
+        if (!cancelled) setDocCount(list.length);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const downloadAll = async () => {
+    try {
+      const docs = await documentStore.exportAll();
+      if (docs.length === 0) {
+        flash('There are no documents to download.');
+        return;
+      }
+      exportAllAsJson(docs);
+    } catch (error) {
+      flash(error.message || 'Could not download your documents.');
     }
-    exportAllAsJson(docs);
   };
 
-  const deleteAll = () => {
-    if (window.confirm('Delete ALL documents stored on this device? This cannot be undone.')) {
-      saveDocs([]);
-      flash('All documents on this device were deleted.');
+  const deleteAll = async () => {
+    const where = signedIn ? 'in your WordOra account' : 'stored on this device';
+    if (!window.confirm(`Delete ALL documents ${where}? This cannot be undone.`)) return;
+
+    try {
+      await documentStore.deleteAll();
+      setDocCount(0);
+      flash(`All documents ${where} were deleted.`);
+    } catch (error) {
+      flash(error.message || 'Could not delete your documents.');
     }
   };
 
@@ -246,7 +275,9 @@ function Settings() {
             <>
               <h2>Privacy and Security</h2>
               <p className="st-sub">
-                Your documents are stored in this browser ({listDocs().length} on this device).
+                {signedIn
+                  ? `Your documents are stored in your WordOra account (${docCount === null ? '…' : docCount}).`
+                  : `Your documents are stored in this browser (${docCount === null ? '…' : docCount} on this device).`}
               </p>
 
               <Row
@@ -257,15 +288,14 @@ function Settings() {
               </Row>
 
               <Row
-                title="Delete all documents on this device"
+                title={signedIn ? 'Delete all my documents' : 'Delete all documents on this device'}
                 hint="This cannot be undone."
               >
                 <button className="st-btn st-btn-danger" onClick={deleteAll}>Delete all</button>
               </Row>
 
               <p className="st-sub">
-                Password and sign-in security will be managed from the Account page once login
-                is connected to the server.
+                Change your password or delete your account from File, Account in the editor.
               </p>
             </>
           )}
