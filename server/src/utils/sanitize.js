@@ -49,7 +49,7 @@ const ALLOWED_ATTRIBUTES = {
 // A style value is allowed only if it is made of plain, safe characters and
 // does not contain anything that can load or run something (url(...), expression(...)).
 const SAFE_CSS_VALUE =
-  /^(?!.*(?:url|expression|javascript|behavior|binding|image|@import))[\w\s#%.,()'"+\-\/!]*$/i;
+  /^(?!.*(?:url|expression|javascript|behavior|binding|image|@import))[\w\s#%.,()'"+\-/!]*$/i;
 
 const ALLOWED_STYLE_PROPERTIES = [
   'color', 'background-color', 'background',
@@ -94,5 +94,8 @@ export function sanitizeContent(html) {
 // control characters and extra spaces.
 export function cleanTitle(title) {
   if (typeof title !== 'string') return '';
-  return title.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  const noControls = [...title]
+    .map((ch) => (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 ? ' ' : ch))
+    .join('');
+  return noControls.replace(/\s+/g, ' ').trim();
 }

@@ -216,7 +216,7 @@ function Editor() {
 
   // Navigation pane
   const [showNav, setShowNav] = useState(false);
-  const [navFocus, setNavFocus] = useState(0);
+  const [navFocus] = useState(0);
 
   // Profile menu and window controls
   const [menuOpen, setMenuOpen] = useState(false);

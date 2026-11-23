@@ -3,7 +3,7 @@ import RibbonButton from '../ribbon/RibbonButton';
 import { RibbonGroup, RibbonCol } from '../ribbon/RibbonLayout';
 
 import FieldDialog from '../../../components/insertFeatures/FieldDialog';
-import Modal, { MenuList, MenuItem, MenuSeparator } from '../../../components/tabFeatures/Modal';
+import Modal, { MenuList, MenuItem } from '../../../components/tabFeatures/Modal';
 import { useStore } from '../../../components/tabFeatures/featureStore';
 import { docText, openExternal, readFileText } from '../../../components/tabFeatures/editorUtils';
 import { getSession } from '../../../services/authService';

@@ -53,7 +53,7 @@ class Client {
       else this.cookies.set(name, value);
     }
 
-    let data = null;
+    let data;
     try {
       data = await res.json();
     } catch {
@@ -238,7 +238,6 @@ async function tests() {
   status(r, 201);
   check('copy has a new id and "- Copy" title', r.data.document && r.data.document.id !== docId && r.data.document.title === 'Banana Split - Copy');
   check('copy is not starred', r.data.document && r.data.document.starred === false);
-  const copyId = r.data.document && r.data.document.id;
   r = await run('duplicate with a custom title and content', A.post(`/documents/${docId}/duplicate`, { title: 'My Own Copy', content: '<p>custom</p>' }));
   const customId = r.data.document && r.data.document.id;
   r = await run('read the custom copy', A.get(`/documents/${customId}`));
@@ -274,7 +273,7 @@ async function tests() {
   r = await run('invalid sort name falls back safely', A.get('/documents?sort=constructor'));
   status(r, 200);
 
-  r = await run('default sort from settings', A.patch('/settings', { defaultSort: 'nameDesc' }));
+  await run('default sort from settings', A.patch('/settings', { defaultSort: 'nameDesc' }));
   r = await run('list without a sort', A.get('/documents'));
   check('uses the saved default sort (nameDesc)', r.data.sort === 'nameDesc');
   t = titles(r);

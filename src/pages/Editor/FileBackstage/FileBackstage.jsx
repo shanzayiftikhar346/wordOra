@@ -83,7 +83,7 @@ function FileBackstage({
       setSaveResult({ status: 'unavailable' });
       return;
     }
-    let ok = false;
+    let ok;
     try {
       ok = (await onSave({ silent: true })) === true;
     } catch {

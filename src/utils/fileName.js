@@ -1,4 +1,7 @@
-const INVALID = /[\\/:*?"<>|\u0000-\u001f]/;
+// Characters Windows/macOS do not allow in file names, plus control characters
+const FORBIDDEN_CHARS = /[\\/:*?"<>|]/;
+const hasControlChar = (text) => [...text].some((ch) => ch.charCodeAt(0) < 32);
+const INVALID = { test: (text) => FORBIDDEN_CHARS.test(text) || hasControlChar(text) };
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 const KNOWN_EXTENSION = /\.(docx|doc|pdf)$/i;
 

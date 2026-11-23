@@ -23,7 +23,6 @@ const Cell = memo(function Cell({
       el.setSelectionRange(el.value.length, el.value.length);
     }
     // only when editing starts
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
 
   const cls =

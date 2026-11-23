@@ -8,7 +8,7 @@ const PAGE_GAP = 24;
 function NavigationPane({ quill, pageCount, focusKey, onClose }) {
 
   const [tab, setTab] = useState('results');
-  const [version, setVersion] = useState(0);     // goes up on every edit, to refresh the lists
+  const [, setVersion] = useState(0);     // goes up on every edit, to refresh the lists
   const inputRef = useRef(null);
 
   // Start with the selected text, if there is a short one

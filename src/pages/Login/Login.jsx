@@ -77,12 +77,16 @@ function Login({ isModal = false, onClose, onSwitch, onSuccess }) {
     navigate('/dashboard');
   };
 
-  // // In popup mode, links switch the popup content instead of changing the page
-  // const goTo = (e, view) => {
-  //   if (!isModal) return;
-  //   e.preventDefault();
-  //   onSwitch(view);
-  // };
+  // In popup mode, links switch the popup content instead of changing the page
+  const goTo = (e, view) => {
+    if (!isModal) return;
+
+    e.preventDefault();
+
+    if (typeof onSwitch === 'function') {
+      onSwitch(view);
+    }
+  };
 
   const cardContent = (
     <>
