@@ -1,6 +1,13 @@
 import { toExportHtml } from './quillHtml';
 import { getSettings, FONT_OPTIONS } from '../services/settingsService';
 import { pageSize } from './printDocument';
+import {
+  getPageInsets,
+  pageChromeSpec,
+  chromeBackHtml,
+  chromeFrontHtml
+} from '../components/pageDesign/pageDesign';
+import { designCss } from '../components/pageDesign/designTheme';
 
 export const MARGINS = {
   narrow: { label: 'Narrow (0.5 in)', px: 48 },
@@ -28,7 +35,7 @@ export function getPageSetup(doc) {
 }
 
 // The same styles are used to measure, to preview and to print
-export function pageCss() {
+export function pageCss(design) {
   const { editorFont, editorFontSize } = getSettings();
   const font = FONT_OPTIONS.find((f) => f.id === editorFont);
   const family = font ? font.css : 'Calibri, Arial, sans-serif';
@@ -43,26 +50,31 @@ export function pageCss() {
 .wo-body h3{font-size:1.17em}
 .wo-body h4,.wo-body h5,.wo-body h6{font-size:1em}
 .wo-body ul,.wo-body ol{padding-left:1.5em}
-.wo-body table{border-collapse:collapse}
+.wo-body table{border-collapse:collapse;width:100%;table-layout:fixed}
+.wo-body td,.wo-body th{border:1px solid #8a8fa0;padding:6px 8px;vertical-align:top;word-wrap:break-word}
 .wo-body img{max-width:100%}
 .wo-slice{overflow:hidden}
+.wo-pg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+${design ? designCss(design, '.wo-body') : ''}
 `;
 }
 
 // Splits the document into pages, block by block (like the editor does)
-export function paginate(contentHtml, setup) {
+export function paginate(contentHtml, setup, design) {
   const { w, h } = pageSize(setup.paper, setup.orientation);
   const mg = (MARGINS[setup.margin] || MARGINS.normal).px;
   const k = (Number(setup.scale) || 100) / 100;
+  // header / footer need extra room at the top / bottom of every page
+  const inset = design ? getPageInsets(design, mg) : { top: mg, bottom: mg };
   const layoutW = (w - mg * 2) / k;
-  const availH = (h - mg * 2) / k;
+  const availH = (h - inset.top - inset.bottom) / k;
 
   // Measure the blocks in a hidden, isolated box (shadow DOM)
   const host = document.createElement('div');
   host.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;';
   document.body.appendChild(host);
   const shadow = host.attachShadow({ mode: 'open' });
-  shadow.innerHTML = `<style>${pageCss()}</style><div class="wo-body" style="width:${layoutW}px">${toExportHtml(contentHtml)}</div>`;
+  shadow.innerHTML = `<style>${pageCss(design)}</style><div class="wo-body" style="width:${layoutW}px">${toExportHtml(contentHtml)}</div>`;
   const body = shadow.querySelector('.wo-body');
 
   // Loose text (from imported files) gets its own paragraph
@@ -110,11 +122,11 @@ export function paginate(contentHtml, setup) {
   host.remove();
 
   const filled = pages.filter((page) => page.length > 0);
-  return { pages: filled.length ? filled : [[]], w, h, mg, k, layoutW };
+  return { pages: filled.length ? filled : [[]], w, h, mg, k, layoutW, top: inset.top, bottom: inset.bottom, design: design || null };
 }
 
 // The HTML of one page (used by the preview and by printing)
-export function pageMarkup(page, d) {
+export function pageMarkup(page, d, index = 0, total = 1) {
   const blocks = page
     .map((b) =>
       b.sliced
@@ -123,14 +135,25 @@ export function pageMarkup(page, d) {
     )
     .join('');
 
-  return `<div class="wo-pg" style="width:${d.w}px;height:${d.h}px;padding:${d.mg}px"><div class="wo-body" style="width:${d.layoutW}px;transform:scale(${d.k})">${blocks}</div></div>`;
+  const design = d.design;
+  let back = '';
+  let front = '';
+  if (design) {
+    const dims = { width: d.w, height: d.h, margin: d.mg };
+    const spec = pageChromeSpec(design, dims, index, total);
+    back = chromeBackHtml(spec, dims);
+    front = chromeFrontHtml(spec);
+  }
+  const bg = design ? `background:${design.pageColor};` : '';
+
+  return `<div class="wo-pg" style="width:${d.w}px;height:${d.h}px;padding:${d.top ?? d.mg}px ${d.mg}px ${d.bottom ?? d.mg}px;${bg}">${back}<div class="wo-body" style="position:relative;width:${d.layoutW}px;transform:scale(${d.k})">${blocks}</div>${front}</div>`;
 }
 
 // A complete page for the print frame, with only the chosen pages
 export function buildPrintDocument(pagination, indexes, setup, title) {
   const { w, h } = pagination;
   const sheets = indexes
-    .map((i) => `<div class="wo-sheet">${pageMarkup(pagination.pages[i], pagination)}</div>`)
+    .map((i) => `<div class="wo-sheet">${pageMarkup(pagination.pages[i], pagination, i, pagination.pages.length)}</div>`)
     .join('');
 
   return `<!DOCTYPE html>
@@ -141,7 +164,7 @@ export function buildPrintDocument(pagination, indexes, setup, title) {
 <style>
 @page{size:${PAPER_CSS[setup.paper] || 'A4'} ${setup.orientation};margin:0}
 html,body{margin:0;padding:0;background:#fff}
-${pageCss()}
+${pageCss(pagination.design)}
 .wo-sheet{width:${w}px;height:${h - 2}px;overflow:hidden}
 .wo-sheet:not(:last-child){break-after:page;page-break-after:always}
 </style>

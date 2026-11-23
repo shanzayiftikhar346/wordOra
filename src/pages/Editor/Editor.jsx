@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+﻿import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Quill from 'quill';
 
@@ -66,6 +66,14 @@ import {
 } from '../../components/tabFeatures/layoutFeatures';
 import { setupTabFeatures } from '../../components/tabFeatures/setupTabFeatures';
 
+import PageChrome from '../../components/pageDesign/PageChrome';
+import {
+  pageDesignStore,
+  loadDesign,
+  getPageInsets
+} from '../../components/pageDesign/pageDesign';
+import { applyDesignToEditor, appearanceKey } from '../../components/pageDesign/designTheme';
+import { useStore } from '../../components/tabFeatures/featureStore';
 import './Editor.css';
 
 // --------------------------------------------------
@@ -238,8 +246,12 @@ function Editor() {
   const [pageSetup, setPageSetup] = useState(DEFAULT_PAGE_SETUP);
   const pageDims = getPageDims(pageSetup);
   const { width: PAGE_WIDTH, height: PAGE_HEIGHT, margin: PAGE_MARGIN } = pageDims;
+  // Page design (header/footer, page numbers, theme, page color, border, watermark)
+  const design = useStore(pageDesignStore);
+  const insets = getPageInsets(design, PAGE_MARGIN);
   const dimsRef = useRef(pageDims);
-  dimsRef.current = pageDims;
+  dimsRef.current = { ...pageDims, top: insets.top, bottom: insets.bottom };
+  const loadingRef = useRef(false); // true while a document is being loaded
   const layoutRef = useRef(null); // the pagination function created with the editor
 
 
@@ -334,19 +346,17 @@ function Editor() {
       : ''
   );
 
-  // Merges what the server (or this browser) answered into the open document
+// Merges what the server (or this browser) answered into the open document
   const patchDoc = (changes) => {
     setDoc((current) => (current ? { ...current, ...changes } : current));
-  };
+};
 
   const performSave = async (options) => {
     if (!quill || !id) return false;
 
     const autosave = Boolean(options && options.autosave === true);
     const silent = Boolean(options && options.silent === true);
-    const editsAtStart = editsRef.current;
-
-    try {
+    const editsAtStart = editsRef.current;try {
       const updated = await documentStore.saveContent(id, {
         title: nameRef.current,
         content: getContent(),
@@ -618,7 +628,11 @@ function Editor() {
       theme: 'snow',
       placeholder: 'Start writing your document here...',
       modules: {
-        toolbar: false
+        toolbar: false,
+        // Quill 2 table module. Insert > Table (InsertTab.jsx) calls
+        // quill.getModule('table').insertTable(rows, cols); without this line that
+        // module is not created and the "Tables need the Quill table module" error shows.
+        table: true
       }
     });
 
@@ -642,7 +656,10 @@ function Editor() {
       // current page size / margins (they can change from the Layout tab)
       const PAGE_HEIGHT = dimsRef.current.height;
       const PAGE_MARGIN = dimsRef.current.margin;
-      const CONTENT_HEIGHT = PAGE_HEIGHT - PAGE_MARGIN * 2;
+      // top / bottom insets grow when a header / footer is present
+      const TOP = dimsRef.current.top ?? PAGE_MARGIN;
+      const BOTTOM = dimsRef.current.bottom ?? PAGE_MARGIN;
+      const CONTENT_HEIGHT = PAGE_HEIGHT - TOP - BOTTOM;
 
       const items = [];
 
@@ -690,7 +707,7 @@ function Editor() {
         if (forceNextPage) {
           const nextPageStart =
             (Math.floor(y / pageSize) + 1) * pageSize +
-            PAGE_MARGIN;
+            TOP;
 
           const push = Math.max(0, nextPageStart - y);
 
@@ -704,7 +721,7 @@ function Editor() {
           Math.floor(y / pageSize) * pageSize;
 
         const limit =
-          pageStart + PAGE_HEIGHT - PAGE_MARGIN;
+          pageStart + PAGE_HEIGHT - BOTTOM;
 
         if (
           height <= CONTENT_HEIGHT &&
@@ -714,7 +731,7 @@ function Editor() {
             pageStart +
             PAGE_HEIGHT +
             PAGE_GAP +
-            PAGE_MARGIN;
+            TOP;
 
           const push = nextTextStart - y;
 
@@ -742,7 +759,7 @@ function Editor() {
       const contentBottom =
         last.offsetTop +
         last.offsetHeight +
-        PAGE_MARGIN;
+        BOTTOM;
 
       setPageCount(
         Math.max(
@@ -815,10 +832,29 @@ function Editor() {
     if (id) savePageSetup(id, next);
   };
 
-  // after the page size / margins change, paginate again with the new values
+  // after the page size / margins / header-footer space change, paginate again
   useEffect(() => {
     if (layoutRef.current) layoutRef.current();
-  }, [pageSetup]);
+  }, [pageSetup, insets.top, insets.bottom]);
+
+  // Page design changes (Design tab, header/footer, page numbers) mark the document unsaved
+  // so autosave stores them. Ignored while a document is loading.
+  useEffect(() => {
+    return pageDesignStore.subscribe(() => {
+      if (loadingRef.current) return;
+      setSaveStatus('unsaved');
+      setEdits((c) => c + 1);
+    });
+  }, []);
+
+  // Apply theme colors/fonts/style/spacing to the live editor, then paginate again
+  const look = appearanceKey(design);
+  useEffect(() => {
+    if (!quill) return;
+    applyDesignToEditor(quill, design);
+    if (layoutRef.current) requestAnimationFrame(() => layoutRef.current && layoutRef.current());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quill, look]);
 
   // page number (1-based) of a position in the document (used by the table of contents)
   const pageOfIndex = (index) => {
@@ -847,7 +883,10 @@ function Editor() {
     lastModifiedRef.current = found.modifiedAt;
     forceNext.current = false;
 
+    loadingRef.current = true;
+
     applyEditorDefaults(quill);
+    loadDesign(found.pageDesign);
 
     quill.clipboard.dangerouslyPasteHTML(found.content);
 
@@ -855,6 +894,10 @@ function Editor() {
 
     setSaveStatus('saved');
     setEdits(0);
+    // let the design-change subscription ignore the load, then listen again
+    setTimeout(() => {
+      loadingRef.current = false;
+    }, 0);
   };
 
   // "Keep my version": save my text over the newer one
@@ -1000,8 +1043,8 @@ function Editor() {
 
   const pageBackground = `repeating-linear-gradient(
     to bottom,
-    #ffffff 0,
-    #ffffff ${PAGE_HEIGHT}px,
+    ${design.pageColor} 0,
+    ${design.pageColor} ${PAGE_HEIGHT}px,
     #f4f5f9 ${PAGE_HEIGHT}px,
     #f4f5f9 ${PAGE_HEIGHT + PAGE_GAP}px
   )`;
@@ -1297,7 +1340,7 @@ function Editor() {
                 <InsertTab quill={quill} />
               )}
 
-              {activeTab === 'Design' && <DesignTab />}
+              {activeTab === 'Design' && <DesignTab quill={quill} />}
 
               {activeTab === 'Layout' && (
                 <LayoutTab
@@ -1345,10 +1388,16 @@ function Editor() {
                     height: totalHeight,
                     backgroundImage: pageBackground,
                     transform: `scale(${scale})`,
-                    '--page-margin': `${PAGE_MARGIN}px`
+                    '--page-margin': `${PAGE_MARGIN}px`,
+                    '--page-top': `${insets.top}px`,
+                    '--page-bottom': `${insets.bottom}px`
                   }}
                 >
-                  <div ref={editorRef}></div>
+                  <PageChrome layer="back" dims={pageDims} pageCount={pageCount} pageGap={PAGE_GAP} />
+                  <div className="wo-editor-layer">
+                    <div ref={editorRef}></div>
+                  </div>
+                  <PageChrome layer="front" dims={pageDims} pageCount={pageCount} pageGap={PAGE_GAP} />
                 </div>
 
               </div>
@@ -1646,4 +1695,6 @@ function Editor() {
 }
 
 export default Editor;
+
+
 

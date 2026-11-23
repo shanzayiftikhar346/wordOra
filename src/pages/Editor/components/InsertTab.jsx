@@ -21,6 +21,11 @@ import {
   toEmbedVideoUrl
 } from '../../../components/insertFeatures/insertBlots';
 
+// Shared header / footer / page numbers
+import { hfUiStore } from '../../../components/pageDesign/pageDesign';
+import { MenuList, MenuItem, MenuSeparator } from '../../../components/tabFeatures/Modal';
+import PageNumberMenu from '../../../components/pageDesign/PageNumberMenu';
+
 // CSS
 import '../../../components/spreadsheet/spreadsheet.css';
 import '../../../components/insertFeatures/insertFeatures.css';
@@ -207,6 +212,52 @@ function InsertTab({ quill }) {
     table.insertTable(rows, cols);
   };
 
+  // Table tools: work on the table that holds the cursor (Quill 2 table module)
+  const tableAction = (name) => {
+    if (!quill) return;
+    const table = quill.getModule('table');
+    if (!table || typeof table[name] !== 'function') return;
+
+    quill.focus();
+    try {
+      table[name]();
+    } catch (err) {
+      console.error('Table action failed:', name, err);
+    }
+  };
+
+  const inTable = () => {
+    try {
+      const table = quill && quill.getModule('table');
+      const range = quill && (quill.getSelection() || quill.selection.savedRange);
+      if (!table || !range) return false;
+      const [t] = table.getTable(range);
+      return Boolean(t);
+    } catch {
+      return false;
+    }
+  };
+
+  const tableMenu = (close) => {
+    const on = inTable();
+    const item = (label, name) => (
+      <MenuItem disabled={!on} onClick={() => { tableAction(name); close(); }}>{label}</MenuItem>
+    );
+    return (
+      <MenuList>
+        {item('Insert Row Above', 'insertRowAbove')}
+        {item('Insert Row Below', 'insertRowBelow')}
+        {item('Insert Column Left', 'insertColumnLeft')}
+        {item('Insert Column Right', 'insertColumnRight')}
+        <MenuSeparator />
+        {item('Delete Row', 'deleteRow')}
+        {item('Delete Column', 'deleteColumn')}
+        {item('Delete Table', 'deleteTable')}
+        {!on && <div style={{ padding: '6px 10px', fontSize: 12, color: '#5b6275' }}>Click inside a table first.</div>}
+      </MenuList>
+    );
+  };
+
   // ---------- Pages: Blank Page / Cover Page ----------
 
   const insertBlankPage = () => {
@@ -269,47 +320,16 @@ function InsertTab({ quill }) {
     insertAtCursor('crossref', { name });
   };
 
-  // ---------- Header / Footer / Page Number ----------
+  // ---------- Header / Footer ----------
+  // The header and footer are shared by every page (stored once in the page design), so
+  // "Header" / "Footer" just opens the in-place editor on page 1.
 
-  const insertHeaderFooter = (variant) => {
-    if (!quill) return;
+  const editHeaderFooter = (which) => {
+    hfUiStore.set({ editing: which, editPage: 0 });
 
-    const selector = `.wo-textbox[data-variant="${variant}"] .wo-textbox-body`;
-    let body = quill.root.querySelector(selector);
-
-    if (!body) {
-      const index = variant === 'header' ? 0 : Math.max(0, quill.getLength() - 1);
-
-      quill.insertEmbed(index, 'textbox', { text: '', variant }, 'user');
-      body = quill.root.querySelector(selector);
-    }
-
-    if (body) body.focus();
-  };
-
-  const insertPageNumber = () => {
-    if (!quill) return;
-
-    // Cursor inside the header or footer: insert the {page} token. It is replaced by the
-    // real number on EVERY page (see updateRepeatedHeaderFooter in insertBlots.js).
-    const active = document.activeElement;
-
-    if (active && active.closest && active.closest('.wo-textbox-header, .wo-textbox-footer')) {
-      document.execCommand('insertText', false, '{page}');
-      return;
-    }
-
-    // Otherwise add the Footer (if there is none yet) and put {page} in it.
-    let body = quill.root.querySelector('.wo-textbox-footer .wo-textbox-body');
-
-    if (!body) {
-      quill.insertEmbed(Math.max(0, quill.getLength() - 1), 'textbox', { text: '{page}', variant: 'footer' }, 'user');
-      return;
-    }
-
-    if (!body.innerText.includes('{page}')) {
-      body.focus();
-      document.execCommand('insertText', false, ' {page}');
+    const page = document.querySelector('.document-page');
+    if (page && page.scrollIntoView && which === 'header') {
+      page.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
   };
 
@@ -576,6 +596,15 @@ function InsertTab({ quill }) {
             showLabel
             wide
             icon="table"
+            label="Table Tools"
+            tip="Add or delete rows and columns of the table at the cursor"
+            popup={tableMenu}
+          />
+
+          <RibbonButton
+            showLabel
+            wide
+            icon="table"
             label="Spreadsheet"
             tip="Insert an Excel-like spreadsheet"
             onClick={() => {
@@ -727,7 +756,7 @@ function InsertTab({ quill }) {
             icon="header"
             label="Header"
             tip="Add or edit the header"
-            onClick={() => insertHeaderFooter('header')}
+            onClick={() => editHeaderFooter('header')}
           />
           <RibbonButton
             showLabel
@@ -735,15 +764,15 @@ function InsertTab({ quill }) {
             icon="footer"
             label="Footer"
             tip="Add or edit the footer"
-            onClick={() => insertHeaderFooter('footer')}
+            onClick={() => editHeaderFooter('footer')}
           />
           <RibbonButton
             showLabel
             wide
             icon="pageno"
             label="Page Number"
-            tip="Insert the current page number"
-            onClick={insertPageNumber}
+            tip="Page numbers on every page"
+            popup={(close) => <PageNumberMenu close={close} />}
           />
         </RibbonCol>
       </RibbonGroup>

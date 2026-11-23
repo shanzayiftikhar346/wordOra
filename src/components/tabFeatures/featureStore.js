@@ -45,4 +45,4 @@ export function createStore(storageKey, initial, persistKeys = null) {
   };
 }
 
-export const useStore = (store) => useSyncExternalStore(store.subscribe, store.get);
+export const useStore = (store) => useSyncExternalStore(store.subscribe, store.get, store.get);

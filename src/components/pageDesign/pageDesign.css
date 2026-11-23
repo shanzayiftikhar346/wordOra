@@ -1,0 +1,159 @@
+/* Page header / footer / page numbers / border / watermark layers (PageChrome.jsx). */
+
+/* The editor sits in the middle layer; the overlay layers are drawn around it. */
+.document-page > .wo-editor-layer {
+  position: relative;
+  z-index: 1;
+}
+
+.wo-chrome {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wo-chrome-back { z-index: 0; }
+.wo-chrome-front { z-index: 2; }
+
+.wo-chrome-page {
+  position: absolute;
+  left: 0;
+}
+
+.wo-chrome-border {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.wo-chrome-watermark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  white-space: nowrap;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+/* ---------- header / footer ---------- */
+
+.wo-hf-zone {
+  position: absolute;
+  font: 13px/18px Arial, Helvetica, sans-serif;
+  color: #555;
+  pointer-events: auto;
+  border-radius: 3px;
+}
+
+.wo-chrome-front .wo-chrome-page { overflow: visible; }
+.wo-chrome-back .wo-chrome-page { overflow: hidden; }
+
+.wo-hf-zone:hover:not(.editing) {
+  outline: 1px dashed #9aa0b2;
+  outline-offset: 2px;
+  cursor: text;
+}
+
+.wo-hf-row {
+  white-space: pre-wrap;
+  min-height: 18px;
+}
+
+.wo-hf-zone.editing {
+  outline: 1px solid #0646b5;
+  outline-offset: 2px;
+  background: #fff;
+}
+
+.wo-hf-edit { position: relative; }
+
+.wo-hf-text {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: #252b3b;
+  font: inherit;
+}
+
+.wo-hf-bar {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  background: #fff;
+  border: 1px solid #e1e3ea;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(30, 35, 60, 0.18);
+  white-space: nowrap;
+}
+
+.wo-hf-footer .wo-hf-bar {
+  bottom: auto;
+  top: 100%;
+  margin: 8px 0 0;
+}
+
+.wo-hf-bar .wo-hf-name {
+  margin-right: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0646b5;
+}
+
+.wo-hf-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #454b5a;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wo-hf-bar button:hover { background: #eeedff; color: #0646b5; }
+.wo-hf-bar button.on { background: #e3e1ff; border-color: #c7c4f7; color: #0646b5; }
+.wo-hf-bar button.primary { background: #0646b5; color: #fff; }
+.wo-hf-bar button.primary:hover { background: #053a99; }
+
+/* The body text uses the top / bottom space the header and footer need */
+.document-zoom .document-page .ql-editor {
+  padding-top: var(--page-top, var(--page-margin));
+  padding-bottom: var(--page-bottom, var(--page-margin));
+}
+
+/* Tables (Insert > Table): visible borders, comfortable padding, always inside the page */
+.document-page .ql-editor table {
+  width: 100%;
+  margin: 8px 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.document-page .ql-editor td {
+  min-width: 24px;
+  padding: 6px 8px;
+  border: 1px solid #8a8fa0;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+/* Colors on screen are preserved when printing */
+@media print {
+  .wo-chrome, .document-page { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
