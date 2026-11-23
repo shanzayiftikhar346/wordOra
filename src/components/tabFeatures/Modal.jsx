@@ -34,24 +34,24 @@ export function MenuItem({ children, onClick, active, disabled, hint }) {
   return (
     <button
       type="button"
-      className={'wo-menu-item' + (active ? ' active' : '')}
+      className={'wo-mitem' + (active ? ' active' : '')}
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
     >
-      <span className="wo-menu-check">{active ? '✓' : ''}</span>
-      <span className="wo-menu-label">{children}</span>
-      {hint ? <span className="wo-menu-hint">{hint}</span> : null}
+      <span className="wo-mcheck">{active ? '✓' : ''}</span>
+      <span className="wo-mlabel">{children}</span>
+      {hint ? <span className="wo-mhint">{hint}</span> : null}
     </button>
   );
 }
 
 export function MenuList({ children }) {
-  return <div className="wo-menu-list">{children}</div>;
+  return <div className="wo-mlist">{children}</div>;
 }
 
 export function MenuSeparator() {
-  return <div className="wo-menu-sep" />;
+  return <div className="wo-msep" />;
 }
 
 export default Modal;

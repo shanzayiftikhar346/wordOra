@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { Printer } from 'lucide-react';
 import { getDoc, setDocPage } from '../../../../services/documentService';
+import { pageDesignStore } from '../../../../components/pageDesign/pageDesign';
 import { PAPER_SIZES, printHtml } from '../../../../utils/printDocument';
 import {
   MARGINS, SCALES, getPageSetup, paginate, pageCss, pageMarkup,
@@ -33,7 +34,7 @@ function PagePreview({ pagination }) {
       .map(
         (page, i) =>
           `<div class="wo-frame" style="width:${w * s}px;height:${h * s}px">
-             <div class="wo-scaled" style="width:${w}px;height:${h}px;transform:scale(${s})">${pageMarkup(page, pagination)}</div>
+             <div class="wo-scaled" style="width:${w}px;height:${h}px;transform:scale(${s})">${pageMarkup(page, pagination, i, pages.length)}</div>
            </div>
            <div class="wo-label">Page ${i + 1} of ${pages.length}</div>`
       )
@@ -44,7 +45,7 @@ function PagePreview({ pagination }) {
         ? `<div class="wo-label">… and ${pages.length - PREVIEW_LIMIT} more pages</div>`
         : '';
 
-    shadow.innerHTML = `<style>${pageCss()}${PREVIEW_CSS}</style>${shown}${more}`;
+    shadow.innerHTML = `<style>${pageCss(pagination.design)}${PREVIEW_CSS}</style>${shown}${more}`;
   }, [pagination]);
 
   return <div ref={hostRef} />;
@@ -60,7 +61,7 @@ function PrintSection({ doc, getContent }) {
 
   const empty = htmlToText(content) === '';
   const pagination = useMemo(
-    () => (empty ? null : paginate(content, setup)),
+    () => (empty ? null : paginate(content, setup, pageDesignStore.get())),
     [content, setup, empty]
   );
 
