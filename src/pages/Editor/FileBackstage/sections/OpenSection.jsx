@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Search, Upload } from 'lucide-react';
-import { listDocs, createDocFromImport } from '../../../../services/documentService';
+import { documentStore } from '../../../../services/documentStore';
 import { sanitizeHtml } from '../../../../utils/sanitizeHtml';
 import { DocRow } from '../parts';
 
@@ -21,7 +21,27 @@ function OpenSection({ leaveTo }) {
   const [error, setError] = useState('');
   const fileInput = useRef(null);
 
-  const docs = listDocs()
+  const [allDocs, setAllDocs] = useState(null); // null = still loading
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    documentStore
+      .list()
+      .then((list) => {
+        if (!cancelled) setAllDocs(list);
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err.message || 'Could not load your documents.');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const docs = (allDocs || [])
     .filter((d) => !d.trashed && d.title.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => new Date(b.modifiedAt) - new Date(a.modifiedAt));
 
@@ -55,9 +75,14 @@ function OpenSection({ leaveTo }) {
         return;
       }
       const title = file.name.replace(/\.[^.]+$/, '');
-      leaveTo(() => `/editor/${createDocFromImport({ title, content }).id}`);
-    } catch {
-      setError('Could not read this file. Please try another one.');
+      const created = await documentStore.createFromImport({ title, content });
+      leaveTo(() => `/editor/${created.id}`);
+    } catch (err) {
+      setError(
+        err && err.status
+          ? err.message
+          : 'Could not read this file. Please try another one.'
+      );
     }
   };
 
@@ -101,7 +126,11 @@ function OpenSection({ leaveTo }) {
         ))}
         {docs.length === 0 && (
           <p className="fb-empty">
-            {query ? 'No documents match your search.' : 'You have no documents yet.'}
+            {allDocs === null
+              ? loadError || 'Loading your documents…'
+              : query
+                ? 'No documents match your search.'
+                : 'You have no documents yet.'}
           </p>
         )}
       </div>

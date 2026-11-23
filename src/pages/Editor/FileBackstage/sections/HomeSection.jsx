@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { templates } from '../../../Dashboard/data/templates';
-import { listDocs, createDoc } from '../../../../services/documentService';
+import { documentStore } from '../../../../services/documentStore';
 import { TemplateCard, DocRow } from '../parts';
 
 const HOME_IDS = ['blank', 'welcome', 'single-spaced', 'calendar', 'toc'];
@@ -9,7 +9,24 @@ const HOME_IDS = ['blank', 'welcome', 'single-spaced', 'calendar', 'toc'];
 function HomeSection({ leaveTo, onMoreTemplates }) {
   const [tab, setTab] = useState('recent');
 
-  const docs = listDocs().filter((d) => !d.trashed);
+  const [allDocs, setAllDocs] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    documentStore
+      .list()
+      .then((list) => {
+        if (!cancelled) setAllDocs(list);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const docs = allDocs.filter((d) => !d.trashed);
   const lastActive = (d) => Math.max(new Date(d.openedAt), new Date(d.modifiedAt));
   const recent = [...docs].sort((a, b) => lastActive(b) - lastActive(a)).slice(0, 10);
   const favorites = docs.filter((d) => d.starred);
@@ -17,7 +34,14 @@ function HomeSection({ leaveTo, onMoreTemplates }) {
 
   const homeTemplates = HOME_IDS.map((id) => templates.find((t) => t.id === id)).filter(Boolean);
 
-  const create = (template) => leaveTo(() => `/editor/${createDoc(template).id}`);
+  const create = async (template) => {
+    try {
+      const created = await documentStore.create(template);
+      leaveTo(() => `/editor/${created.id}`);
+    } catch (error) {
+      window.alert((error && error.message) || 'Could not create the document.');
+    }
+  };
   const open = (id) => leaveTo(() => `/editor/${id}`);
 
   return (

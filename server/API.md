@@ -15,6 +15,7 @@ Errors always look like `{ "message": "..." }` (validation errors also have `"fi
 | PATCH | /auth/password | currentPassword, newPassword | Signs out other devices |
 | POST | /auth/forgot-password | email | Same answer for every email. Link printed in the server window |
 | POST | /auth/reset-password/:token | password | Link works once, 1 hour |
+| DELETE | /auth/account | password | Deletes the account and ALL its documents, versions and settings |
 
 ## Documents  (`/api/documents`, login needed, own documents only)
 | Method | Path | Body / query | Notes |
@@ -27,7 +28,7 @@ Errors always look like `{ "message": "..." }` (validation errors also have `"fi
 | DELETE | /documents/all | confirm: true | Delete every document |
 | GET | /documents/:id | - | With content |
 | PATCH | /documents/:id/title | title | Rename |
-| PUT | /documents/:id/content | content, title?, autosave? | Save. Not allowed in the trash |
+| PUT | /documents/:id/content | content, title?, autosave?, baseModifiedAt?, force? | Save. Not allowed in the trash. If baseModifiedAt is older than the saved version the answer is 409 with code "conflict" (use force: true to overwrite) |
 | PATCH | /documents/:id/opened | - | Sets "last opened" |
 | PATCH | /documents/:id/page | paper?, orientation?, margin?, scale? | Print setup |
 | PATCH | /documents/:id/star | starred? | Without a value it switches |

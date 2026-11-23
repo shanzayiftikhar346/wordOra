@@ -2,6 +2,8 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import User from '../models/User.js';
 import Document from '../models/Document.js';
+import DocumentVersion from '../models/DocumentVersion.js';
+import Settings from '../models/Settings.js';
 import {
   signToken,
   setAuthCookie,
@@ -228,6 +230,34 @@ export async function resetPassword(req, res, next) {
     );
 
     res.json({ message: 'Your password was reset. You can now log in.' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Delete the account and EVERYTHING that belongs to it (needs the password)
+export async function deleteAccount(req, res, next) {
+  try {
+    const { password } = req.body;
+
+    const user = await User.findById(req.user._id).select('+passwordHash');
+    const matches = await bcrypt.compare(password, user.passwordHash);
+
+    if (!matches) {
+      return res
+        .status(400)
+        .json({ message: 'Your password is incorrect.', field: 'password' });
+    }
+
+    await Promise.all([
+      Document.deleteMany({ owner: user._id }),
+      DocumentVersion.deleteMany({ owner: user._id }),
+      Settings.deleteMany({ user: user._id }),
+    ]);
+    await User.deleteOne({ _id: user._id });
+
+    clearAuthCookie(res);
+    res.json({ message: 'Your account and all your documents were deleted.' });
   } catch (error) {
     next(error);
   }

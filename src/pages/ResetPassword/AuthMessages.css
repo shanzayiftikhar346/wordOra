@@ -1,0 +1,9 @@
+.auth-success-message {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #e7f6ec;
+  color: #1a6b3a;
+  font-size: 14px;
+  line-height: 1.45;
+}

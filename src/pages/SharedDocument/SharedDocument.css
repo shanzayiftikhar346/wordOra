@@ -1,0 +1,137 @@
+.sd-root {
+  min-height: 100vh;
+  background: #f4f5f9;
+  color: #2b2f3a;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.sd-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid #e3e6ee;
+  background: #ffffff;
+}
+
+.sd-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #2b579a;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.sd-brand {
+  font-weight: 700;
+}
+
+.sd-badge {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: #3b5fa8;
+  font-size: 12px;
+}
+
+.sd-main {
+  padding: 28px 12px 40px;
+}
+
+.sd-title {
+  max-width: 794px;
+  margin: 0 auto 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #4a5160;
+}
+
+.sd-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 794px;
+  min-height: 600px;
+  margin: 0 auto;
+  padding: 72px 76px;
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(30, 40, 70, 0.12);
+  font-family: Calibri, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sd-sheet p,
+.sd-sheet h1,
+.sd-sheet h2,
+.sd-sheet h3,
+.sd-sheet blockquote {
+  margin-top: 0;
+  margin-bottom: 0.6em;
+}
+
+.sd-sheet img {
+  max-width: 100%;
+  height: auto;
+}
+
+.sd-sheet table {
+  max-width: 100%;
+  border-collapse: collapse;
+}
+
+.sd-sheet pre {
+  padding: 10px 12px;
+  overflow-x: auto;
+  background: #f4f5f9;
+  border-radius: 6px;
+}
+
+.sd-foot {
+  max-width: 794px;
+  margin: 16px auto 0;
+  color: #7b8394;
+  font-size: 13px;
+  text-align: center;
+}
+
+.sd-foot a {
+  color: #2b579a;
+}
+
+.sd-message {
+  max-width: 460px;
+  margin: 80px auto;
+  padding: 28px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(30, 40, 70, 0.12);
+  text-align: center;
+}
+
+.sd-message h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.sd-message p {
+  margin: 0 0 16px;
+  color: #4a5160;
+}
+
+.sd-message a {
+  color: #2b579a;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .sd-sheet {
+    padding: 28px 20px;
+  }
+}

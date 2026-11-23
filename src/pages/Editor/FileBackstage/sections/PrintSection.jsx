@@ -1,12 +1,23 @@
+
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { Printer } from 'lucide-react';
-import { getDoc, setDocPage } from '../../../../services/documentService';
+
+import { documentStore } from '../../../../services/documentStore';
 import { pageDesignStore } from '../../../../components/pageDesign/pageDesign';
+
 import { PAPER_SIZES, printHtml } from '../../../../utils/printDocument';
+
 import {
-  MARGINS, SCALES, getPageSetup, paginate, pageCss, pageMarkup,
-  buildPrintDocument, parsePageRange,
+  MARGINS,
+  SCALES,
+  getPageSetup,
+  paginate,
+  pageCss,
+  pageMarkup,
+  buildPrintDocument,
+  parsePageRange,
 } from '../../../../utils/printPages';
+
 import { htmlToText } from '../../../../utils/helpers';
 
 const PREVIEW_LIMIT = 12;
@@ -51,15 +62,20 @@ function PagePreview({ pagination }) {
   return <div ref={hostRef} />;
 }
 
-function PrintSection({ doc, getContent }) {
+function PrintSection({ doc, getContent, onDocUpdate }) {
   const [setup, setSetup] = useState(() =>
-    getPageSetup(doc ? getDoc(doc.id) || doc : null)
+    getPageSetup(doc || null)
   );
-  const [content] = useState(() => (getContent ? getContent() : doc ? doc.content : ''));
+
+  const [content] = useState(() =>
+    getContent ? getContent() : doc ? doc.content : ''
+  );
+
   const [rangeMode, setRangeMode] = useState('all');
   const [rangeText, setRangeText] = useState('');
 
   const empty = htmlToText(content) === '';
+
   const pagination = useMemo(
     () => (empty ? null : paginate(content, setup, pageDesignStore.get())),
     [content, setup, empty]
@@ -75,26 +91,44 @@ function PrintSection({ doc, getContent }) {
   }
 
   const total = pagination ? pagination.pages.length : 0;
+
   const rangeResult =
-    rangeMode === 'custom' && rangeText.trim() ? parsePageRange(rangeText, total) : null;
-  const rangeError = rangeResult && rangeResult.error ? rangeResult.error : '';
+    rangeMode === 'custom' && rangeText.trim()
+      ? parsePageRange(rangeText, total)
+      : null;
+
+  const rangeError =
+    rangeResult && rangeResult.error ? rangeResult.error : '';
+
   const needsRange = rangeMode === 'custom' && !rangeText.trim();
-  const canPrint = !empty && total > 0 && !rangeError && !needsRange;
+
+  const canPrint =
+    !empty && total > 0 && !rangeError && !needsRange;
 
   // Changing a setting also remembers it for this document
   const change = (patch) => {
     const next = { ...setup, ...patch };
+
     setSetup(next);
-    setDocPage(doc.id, next);
+
+    documentStore.setPage(doc.id, next).catch(() => {});
+
+    if (onDocUpdate) {
+      onDocUpdate({ page: next });
+    }
   };
 
   const print = () => {
     if (!canPrint) return;
+
     const indexes =
       rangeResult && rangeResult.pages
         ? rangeResult.pages.map((n) => n - 1)
         : pagination.pages.map((_, i) => i);
-    printHtml(buildPrintDocument(pagination, indexes, setup, doc.title));
+
+    printHtml(
+      buildPrintDocument(pagination, indexes, setup, doc.title)
+    );
   };
 
   return (
@@ -103,12 +137,18 @@ function PrintSection({ doc, getContent }) {
 
       <div className="fb-print">
         <div className="fb-print-settings">
-          <button className="fb-primary fb-print-btn" disabled={!canPrint} onClick={print}>
+          <button
+            className="fb-primary fb-print-btn"
+            disabled={!canPrint}
+            onClick={print}
+          >
             <Printer size={18} /> Print
           </button>
 
           {empty ? (
-            <p className="fb-muted">This document is empty, so there is nothing to print.</p>
+            <p className="fb-muted">
+              This document is empty, so there is nothing to print.
+            </p>
           ) : (
             <p className="fb-muted">
               {total} {total === 1 ? 'page' : 'pages'} · {setup.paper} · {setup.orientation}
@@ -117,6 +157,7 @@ function PrintSection({ doc, getContent }) {
 
           <div className="fb-field">
             <label htmlFor="print-pages">Pages</label>
+
             <select
               id="print-pages"
               className="fb-select"
@@ -126,6 +167,7 @@ function PrintSection({ doc, getContent }) {
               <option value="all">All pages</option>
               <option value="custom">Custom range</option>
             </select>
+
             {rangeMode === 'custom' && (
               <input
                 value={rangeText}
@@ -134,6 +176,7 @@ function PrintSection({ doc, getContent }) {
                 aria-label="Pages to print"
               />
             )}
+
             {rangeError && (
               <p className="fb-error" role="alert">
                 {rangeError}
@@ -143,6 +186,7 @@ function PrintSection({ doc, getContent }) {
 
           <div className="fb-field">
             <label htmlFor="print-orientation">Orientation</label>
+
             <select
               id="print-orientation"
               className="fb-select"
@@ -156,6 +200,7 @@ function PrintSection({ doc, getContent }) {
 
           <div className="fb-field">
             <label htmlFor="print-paper">Paper size</label>
+
             <select
               id="print-paper"
               className="fb-select"
@@ -163,13 +208,16 @@ function PrintSection({ doc, getContent }) {
               onChange={(e) => change({ paper: e.target.value })}
             >
               {Object.entries(PAPER_SIZES).map(([key, p]) => (
-                <option key={key} value={key}>{p.label}</option>
+                <option key={key} value={key}>
+                  {p.label}
+                </option>
               ))}
             </select>
           </div>
 
           <div className="fb-field">
             <label htmlFor="print-margin">Margins</label>
+
             <select
               id="print-margin"
               className="fb-select"
@@ -177,13 +225,16 @@ function PrintSection({ doc, getContent }) {
               onChange={(e) => change({ margin: e.target.value })}
             >
               {Object.entries(MARGINS).map(([key, m]) => (
-                <option key={key} value={key}>{m.label}</option>
+                <option key={key} value={key}>
+                  {m.label}
+                </option>
               ))}
             </select>
           </div>
 
           <div className="fb-field">
             <label htmlFor="print-scale">Scale</label>
+
             <select
               id="print-scale"
               className="fb-select"
@@ -191,16 +242,12 @@ function PrintSection({ doc, getContent }) {
               onChange={(e) => change({ scale: Number(e.target.value) })}
             >
               {SCALES.map((s) => (
-                <option key={s} value={s}>{s}%</option>
+                <option key={s} value={s}>
+                  {s}%
+                </option>
               ))}
             </select>
           </div>
-
-          {/* <p className="fb-muted">
-            Printing opens your browser's print dialog, where you choose the printer and the
-            number of copies. Chrome and Edge apply the paper size and orientation. Safari may
-            ignore them. These settings are remembered for this document.
-          </p> */}
         </div>
 
         <div className="fb-print-preview">

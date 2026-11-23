@@ -82,6 +82,8 @@ const contentSchema = z.object({
   content: contentRule,
   title: titleRule.optional(),
   autosave: z.boolean().optional(),
+  baseModifiedAt: dateRule.optional(),
+  force: z.boolean().optional(),
 });
 
 const pageSchema = z

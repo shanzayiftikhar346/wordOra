@@ -347,6 +347,23 @@ async function tests() {
   const harmful = (r.data.document && r.data.document.content) || '';
   for (const [name, ok] of removedChecks(harmful)) check(`removed: ${name}`, ok);
 
+  // ------------------------------------------------------------ edit conflicts
+  section('Edit conflicts (same document in two tabs)');
+  r = await run('read the document', A.get(`/documents/${docId}`));
+  const baseDate = r.data.document.modifiedAt;
+  r = await run('save with the right base date', A.put(`/documents/${docId}/content`, { content: '<p>first</p>', baseModifiedAt: baseDate }));
+  status(r, 200);
+  check('modifiedAt moved on after the save', r.data.document.modifiedAt !== baseDate);
+  r = await run('save with an old base date (the other tab)', A.put(`/documents/${docId}/content`, { content: '<p>stale</p>', baseModifiedAt: baseDate }));
+  status(r, 409);
+  check('answer has code "conflict"', r.data.code === 'conflict');
+  r = await run('the stale save changed nothing', A.get(`/documents/${docId}`));
+  check('content is still the first save', r.data.document.content === '<p>first</p>');
+  r = await run('keep my version (force)', A.put(`/documents/${docId}/content`, { content: '<p>forced</p>', baseModifiedAt: baseDate, force: true }));
+  status(r, 200);
+  r = await run('save without a base date', A.put(`/documents/${docId}/content`, { content: '<p>no base</p>' }));
+  status(r, 200);
+
   // ---------------------------------------------------------- profile, password
   section('Profile and password');
   r = await run('update full name', A.patch('/auth/profile', { fullName: 'Smoke Alpha Updated' }));
@@ -502,6 +519,22 @@ async function tests() {
   status(r, 200);
   r = await run('documents after logout', A.get('/documents'));
   status(r, 401);
+
+  // ------------------------------------------------------------ delete account
+  section('Delete account');
+  r = await run('delete account: wrong password', B.del('/auth/account', { password: 'WrongPass1' }));
+  status(r, 400);
+  r = await run('delete account: no password', B.del('/auth/account', {}));
+  status(r, 400);
+  r = await run('delete account', B.del('/auth/account', { password: PASSWORD }));
+  status(r, 200);
+  r = await run('signed out after deleting', B.get('/auth/me'));
+  status(r, 401);
+  r = await run('login after deleting', nobody.post('/auth/login', { email: EMAIL_B, password: PASSWORD }));
+  status(r, 401);
+  check('user is gone from the database', (await User.exists({ _id: userB.id })) === null);
+  check('their documents are gone', (await Document.countDocuments({ owner: userB.id })) === 0);
+  check('their settings are gone', (await Settings.countDocuments({ user: userB.id })) === 0);
 }
 
 // ---------- start, finish, clean up ----------

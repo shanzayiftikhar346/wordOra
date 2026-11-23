@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+﻿import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Quill from 'quill';
 
@@ -44,12 +44,7 @@ import { isSignedIn, canUseTab } from '../../utils/access';
 import { getSession, logoutUser } from '../../services/authService';
 
 
-import {
-  getDoc,
-  createDoc,
-  updateDoc,
-  touchDoc
-} from '../../services/documentService';
+import { documentStore } from '../../services/documentStore';
 
 import { cleanQuillHtml } from '../../utils/quillHtml';
 import { templates } from '../Dashboard/data/templates';
@@ -183,6 +178,13 @@ function Editor() {
   const [showBackstage, setShowBackstage] = useState(false);
   const [backstageSection, setBackstageSection] = useState('home');
   const [loadError, setLoadError] = useState(false);
+  const [loadErrorText, setLoadErrorText] = useState('');
+
+  // Another tab or device saved this document after we opened it
+  const [conflict, setConflict] = useState(false);
+
+  // Counts the retries after a failed autosave
+  const [retry, setRetry] = useState(0);
 
   // Feature that a guest tried to use (shows the "Sign in required" dialog)
   const [lockedFeature, setLockedFeature] = useState(null);
@@ -233,6 +235,12 @@ function Editor() {
   const editorRef = useRef(null);
   const quillCreated = useRef(false);
   const zoomRef = useRef(100);
+    const editsRef = useRef(0);           // how many edits were made so far
+  const nameRef = useRef('');           // the newest document name
+  const lastModifiedRef = useRef(null); // "modifiedAt" of the last version we loaded or saved
+  const saveChain = useRef(Promise.resolve(true)); // saves run one after another
+  const forceNext = useRef(false);      // true after "Keep my version"
+  const creatingBlank = useRef(false);  // a new blank document is being made
 
   // Page setup (Layout tab): size, orientation, margins. Saved per document.
   const [pageSetup, setPageSetup] = useState(DEFAULT_PAGE_SETUP);
@@ -245,6 +253,8 @@ function Editor() {
   dimsRef.current = { ...pageDims, top: insets.top, bottom: insets.bottom };
   const loadingRef = useRef(false); // true while a document is being loaded
   const layoutRef = useRef(null); // the pagination function created with the editor
+
+
 
   // The signed-in user, or null for a guest
   const session = getSession();
@@ -278,6 +288,14 @@ function Editor() {
     zoomRef.current = zoom;
   }, [zoom]);
 
+  useEffect(() => {
+    editsRef.current = edits;
+  }, [edits]);
+
+  useEffect(() => {
+    nameRef.current = documentName;
+  }, [documentName]);
+
   // --------------------------------------------------
   // FILE BACKSTAGE
   // --------------------------------------------------
@@ -286,7 +304,11 @@ function Editor() {
   const openBackstage = (section = 'home') => {
     if (!isSignedIn()) {
       setLockedFeature(
-        section === 'print' ? 'Printing' : 'The File menu'
+        section === 'print'
+          ? 'Printing'
+          : section === 'share'
+            ? 'Sharing'
+            : 'The File menu'
       );
       return;
     }
@@ -324,41 +346,78 @@ function Editor() {
       : ''
   );
 
-  const saveDocument = () => {
+// Merges what the server (or this browser) answered into the open document
+  const patchDoc = (changes) => {
+    setDoc((current) => (current ? { ...current, ...changes } : current));
+};
+
+  const performSave = async (options) => {
     if (!quill || !id) return false;
 
-    const updated = updateDoc(id, {
-      title: documentName,
-      content: getContent(),
-      pageDesign: pageDesignStore.get()
-    });
+    const autosave = Boolean(options && options.autosave === true);
+    const silent = Boolean(options && options.silent === true);
+    const editsAtStart = editsRef.current;try {
+      const updated = await documentStore.saveContent(id, {
+        title: nameRef.current,
+        content: getContent(),
+        autosave,
+        baseModifiedAt: lastModifiedRef.current,
+        force: forceNext.current
+      });
 
-    if (!updated) return false;
+      forceNext.current = false;
+      lastModifiedRef.current = updated.modifiedAt;
+      patchDoc({ title: updated.title, modifiedAt: updated.modifiedAt });
 
-    setDoc(updated);
-    setSaveStatus('saved');
+      // If the person typed more while this was saving, it is still "unsaved"
+      if (editsRef.current === editsAtStart) setSaveStatus('saved');
 
-    return true;
+      return true;
+    } catch (error) {
+      if (error && error.code === 'conflict') {
+        setConflict(true);
+      } else if (autosave) {
+        // Try again in a few seconds
+        window.setTimeout(() => setRetry((count) => count + 1), 8000);
+      } else if (!silent) {
+        window.alert(
+          (error && error.message) || 'Could not save the document.'
+        );
+      }
+
+      return false;
+    }
   };
 
-  // Rename and save
-  const renameDocument = (title) => {
-    const clean = title.trim() || 'Untitled Document';
+  // Saves run one after another, so two saves never overlap.
+  // Resolves to true when the save worked.
+  const saveDocument = (options) => {
+    const run = () => performSave(options);
+    saveChain.current = saveChain.current.then(run, run);
+    return saveChain.current;
+  };
 
+  // Rename: the new name is shown at once and saved in the background
+  const renameDocument = (title) => {
+    const clean = title.trim() || 'Untitled document';
+
+    if (!id) return false;
+
+    const previous = nameRef.current;
     setDocumentName(clean);
 
-    if (!quill || !id) return false;
-
-    const updated = updateDoc(id, {
-      title: clean,
-      content: getContent(),
-      pageDesign: pageDesignStore.get()
-    });
-
-    if (!updated) return false;
-
-    setDoc(updated);
-    setSaveStatus('saved');
+    documentStore
+      .rename(id, clean)
+      .then((updated) => {
+        lastModifiedRef.current = updated.modifiedAt;
+        patchDoc({ title: updated.title, modifiedAt: updated.modifiedAt });
+      })
+      .catch((error) => {
+        setDocumentName(previous);
+        window.alert(
+          (error && error.message) || 'Could not rename the document.'
+        );
+      });
 
     return true;
   };
@@ -368,12 +427,15 @@ function Editor() {
   // --------------------------------------------------
 
   useEffect(() => {
-    if (!autoSave || edits === 0) return;
+    if (!autoSave || edits === 0 || conflict) return;
 
-    const timer = setTimeout(saveDocument, 1000);
+    const timer = setTimeout(
+      () => saveDocument({ autosave: true }),
+      1000
+    );
 
     return () => clearTimeout(timer);
-  }, [edits, autoSave]);
+  }, [edits, autoSave, retry, conflict]);
 
   // --------------------------------------------------
   // PROFILE MENU
@@ -396,14 +458,16 @@ function Editor() {
     };
   }, []);
 
-  // Log out: back to a guest, still in the editor
-  const handleLogout = () => {
-    if (saveStatus === 'unsaved') saveDocument();
-
-    logoutUser();
+  // Log out: save first, then go to the login page. (The open document
+  // belongs to the account, so a guest could not open it again.)
+  const handleLogout = async () => {
     setMenuOpen(false);
     setShowBackstage(false);
-    setActiveTab('Home');
+
+    if (saveStatus === 'unsaved') await saveDocument({ silent: true });
+
+    await logoutUser();
+    navigate('/login');
   };
 
   // --------------------------------------------------
@@ -502,8 +566,8 @@ function Editor() {
     }
   };
 
-  const saveAndClose = () => {
-    if (!saveDocument()) {
+  const saveAndClose = async () => {
+    if (!(await saveDocument({ silent: true }))) {
       window.alert(
         'Could not save the document. Your changes are still open.'
       );
@@ -808,34 +872,16 @@ function Editor() {
   // LOAD DOCUMENT
   // --------------------------------------------------
 
-  useEffect(() => {
-    if (!quill) return;
-
-    if (!id) {
-      const blank = templates.find(
-        (t) => t.id === 'blank'
-      );
-
-      navigate(
-        `/editor/${createDoc(blank).id}`,
-        { replace: true }
-      );
-
-      return;
-    }
-
-    const found = getDoc(id);
-
-    if (!found) {
-      setLoadError(true);
-      return;
-    }
-
+  // Puts a document (from the server or this browser) into the editor
+  const showDocument = (found, { keepBackstage = false } = {}) => {
     setLoadError(false);
-    setShowBackstage(false);
+    setConflict(false);
+    if (!keepBackstage) setShowBackstage(false);
 
     setDoc(found);
     setDocumentName(found.title);
+    lastModifiedRef.current = found.modifiedAt;
+    forceNext.current = false;
 
     loadingRef.current = true;
 
@@ -849,9 +895,105 @@ function Editor() {
     setSaveStatus('saved');
     setEdits(0);
     // let the design-change subscription ignore the load, then listen again
-    setTimeout(() => { loadingRef.current = false; }, 0);
+    setTimeout(() => {
+      loadingRef.current = false;
+    }, 0);
+  };
 
-    touchDoc(id);
+  // "Keep my version": save my text over the newer one
+  const keepMyVersion = () => {
+    forceNext.current = true;
+    setConflict(false);
+    saveDocument();
+  };
+
+  // "Load the latest": drop my changes and show what was saved elsewhere
+  const loadLatest = async () => {
+    try {
+      const latest = await documentStore.get(id);
+
+      if (!latest) {
+        throw new Error('This document could not be found.');
+      }
+
+      showDocument(latest);
+    } catch (error) {
+      window.alert(
+        (error && error.message) || 'Could not load the latest version.'
+      );
+    }
+  };
+
+  // After File > History > Restore
+  const restoreFromHistory = (restored) => {
+    showDocument(restored, { keepBackstage: true });
+  };
+
+  useEffect(() => {
+    if (!quill) return;
+
+    let cancelled = false;
+
+    const load = async () => {
+      // /editor without an id: make a new blank document and open it
+      if (!id) {
+        if (creatingBlank.current) return;
+        creatingBlank.current = true;
+
+        try {
+          const blank = templates.find(
+            (t) => t.id === 'blank'
+          );
+          const created = await documentStore.create(blank);
+
+          navigate(
+            `/editor/${created.id}`,
+            { replace: true }
+          );
+        } catch (error) {
+          setLoadErrorText(
+            (error && error.message) ||
+              'Could not create a new document.'
+          );
+          setLoadError(true);
+        } finally {
+          creatingBlank.current = false;
+        }
+
+        return;
+      }
+
+      try {
+        const found = await documentStore.get(id);
+
+        if (cancelled) return;
+
+        if (!found) {
+          setLoadErrorText(
+            'This document could not be found. It may have been deleted.'
+          );
+          setLoadError(true);
+          return;
+        }
+
+        showDocument(found);
+        documentStore.touch(id);
+      } catch (error) {
+        if (cancelled) return;
+
+        setLoadErrorText(
+          (error && error.message) ||
+            'This document could not be opened. Please try again.'
+        );
+        setLoadError(true);
+      }
+    };
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
   }, [quill, id]);
 
   // --------------------------------------------------
@@ -1175,7 +1317,10 @@ function Editor() {
               canUseTab={canUseTab}
               onLocked={(tab) => setLockedFeature(`The ${tab} tab`)}
               rightSlot={(
-                <button className="share-button">
+                <button
+                  className="share-button"
+                  onClick={() => openBackstage('share')}
+                >
                   <Share2 size={16} />
                   Share
                 </button>
@@ -1412,6 +1557,46 @@ function Editor() {
         onClose={() => setLockedFeature(null)}
       />
 
+      {/* SAVED SOMEWHERE ELSE: ASK WHAT TO DO */}
+      {conflict && (
+        <div className="dialog-overlay">
+
+          <div
+            className="dialog"
+            role="alertdialog"
+            aria-modal="true"
+          >
+            <h3>WordOra</h3>
+
+            <p>
+              This document was changed in another tab or on another
+              device after you opened it. What do you want to do?
+            </p>
+
+            <div className="dialog-buttons">
+
+              <button
+                className="dialog-primary"
+                onClick={keepMyVersion}
+              >
+                Keep my version
+              </button>
+
+              <button onClick={loadLatest}>
+                Load the latest
+              </button>
+
+              <button onClick={() => setConflict(false)}>
+                Decide later
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+      )}
+
       {/* DOCUMENT NOT FOUND */}
       {loadError && (
         <div className="dialog-overlay">
@@ -1421,7 +1606,8 @@ function Editor() {
             <h3>WordOra</h3>
 
             <p>
-              This document could not be found. It may have been deleted.
+              {loadErrorText ||
+                'This document could not be found. It may have been deleted.'}
             </p>
 
             <div className="dialog-buttons">
@@ -1447,6 +1633,8 @@ function Editor() {
           isDirty={saveStatus === 'unsaved'}
           onSave={saveDocument}
           onRename={renameDocument}
+          onRestored={restoreFromHistory}
+          onDocUpdate={patchDoc}
           onBack={() => setShowBackstage(false)}
           onMinimize={() => {
             setShowBackstage(false);
@@ -1474,7 +1662,10 @@ function Editor() {
         <Login
           isModal
           onClose={() => setAuthModal(null)}
-          onSuccess={() => setAuthModal(null)}
+          onSuccess={() => {
+            setAuthModal(null);
+            navigate('/dashboard');
+          }}
           onSwitch={switchAuth}
         />
       )}
@@ -1483,7 +1674,10 @@ function Editor() {
         <Signup
           isModal
           onClose={() => setAuthModal(null)}
-          onSuccess={() => setAuthModal(null)}
+          onSuccess={() => {
+            setAuthModal(null);
+            navigate('/dashboard');
+          }}
           onSwitch={switchAuth}
         />
       )}
@@ -1501,4 +1695,6 @@ function Editor() {
 }
 
 export default Editor;
+
+
 
