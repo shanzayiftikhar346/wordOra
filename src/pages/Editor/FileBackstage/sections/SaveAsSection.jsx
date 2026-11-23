@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import {
-  FileText, Cloud, Monitor, Globe, Plus, FolderOpen, Download,
-} from 'lucide-react';
+import { FileText, Monitor, FolderOpen, Download } from 'lucide-react';
 import { documentStore } from '../../../../services/documentStore';
 import { htmlToText } from '../../../../utils/helpers';
 import { validateFileName, cleanFileName } from '../../../../utils/fileName';
@@ -10,29 +8,16 @@ import BrowseDialog from '../BrowseDialog';
 
 const GROUPS = [
   {
-    label: null,
-    items: [{ id: 'wordora', title: 'WordOra', sub: 'My Documents', icon: FileText }],
+    label: 'WordOra',
+    items: [{ id: 'wordora', title: 'My Documents', sub: 'Save a copy in WordOra', icon: FileText }],
   },
   {
-    label: 'Personal',
+    label: 'On your device',
     items: [
-      { id: 'onedrive', title: 'OneDrive', sub: 'Not connected', icon: Cloud, iconClass: 'cloud' },
+      { id: 'device', title: 'Download to Computer', sub: 'DOCX or PDF file', icon: Monitor },
+      { id: 'downloadas', title: 'Download As…', sub: 'Pick a name and format', icon: FolderOpen },
     ],
   },
-  {
-    label: 'Other locations',
-    items: [
-      { id: 'pc', title: 'This PC', icon: Monitor },
-      { id: 'addplace', title: 'Add a Place', icon: Globe, plus: true },
-      { id: 'browse', title: 'Browse', icon: FolderOpen },
-    ],
-  },
-];
-
-const PROVIDERS = [
-  { id: 'onedrive', name: 'OneDrive', text: 'Microsoft cloud storage' },
-  { id: 'gdrive', name: 'Google Drive', text: 'Google cloud storage' },
-  { id: 'dropbox', name: 'Dropbox', text: 'Dropbox cloud storage' },
 ];
 
 const FORMAT_HINTS = {
@@ -43,7 +28,7 @@ const FORMAT_HINTS = {
 function SaveAsSection({ doc, getContent, leaveTo }) {
   const [place, setPlace] = useState('wordora');
   const [copyName, setCopyName] = useState(() => (doc ? `${doc.title} - Copy` : ''));
-  const [pcName, setPcName] = useState(() => (doc ? doc.title : ''));
+  const [deviceName, setDeviceName] = useState(() => (doc ? doc.title : ''));
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState('');
   const [browsing, setBrowsing] = useState(false);
@@ -58,7 +43,7 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
   }
 
   const choosePlace = (id) => {
-    if (id === 'browse') {
+    if (id === 'downloadas') {
       setBrowsing(true);
       return;
     }
@@ -163,10 +148,10 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
     }
   };
 
-  const downloadFromPc = async (format) => {
+  const downloadToDevice = async (format) => {
     setNotice(null);
     setBusy(format);
-    const result = await download(format, pcName);
+    const result = await download(format, deviceName);
     setBusy('');
     if (!result.ok && result.error) setNotice({ type: 'error', text: result.error });
   };
@@ -183,12 +168,11 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
               {group.items.map((item) => (
                 <button
                   key={item.id}
-                  className={`fb-place ${place === item.id && item.id !== 'browse' ? 'active' : ''}`}
+                  className={`fb-place ${place === item.id && item.id !== 'downloadas' ? 'active' : ''}`}
                   onClick={() => choosePlace(item.id)}
                 >
-                  <span className={`fb-place-icon ${item.iconClass || ''}`}>
+                  <span className="fb-place-icon">
                     <item.icon size={26} />
-                    {item.plus && <Plus size={12} className="fb-globe-plus" />}
                   </span>
                   <span className="fb-place-text">
                     <strong>{item.title}</strong>
@@ -237,30 +221,20 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
             </div>
           )}
 
-          {place === 'onedrive' && (
-            <div className="fb-card">
-              <h3>OneDrive</h3>
-              <p className="fb-muted">
-                Cloud storage isn't available yet. WordOra isn't connected to OneDrive, so
-                nothing can be saved there. Connecting it needs a Microsoft app registration and
-                a sign-in flow, which are not set up.
-              </p>
-            </div>
-          )}
-
-          {place === 'pc' && (
+          {place === 'device' && (
             <div className="fb-card">
               <h3>Download to this computer</h3>
               <p className="fb-muted">
-               
+                Creates a file and your browser saves it to its download location.
+                This does not add anything to My Documents.
               </p>
 
               <div className="fb-field">
                 <label htmlFor="pc-name">File name</label>
                 <input
                   id="pc-name"
-                  value={pcName}
-                  onChange={(e) => setPcName(e.target.value)}
+                  value={deviceName}
+                  onChange={(e) => setDeviceName(e.target.value)}
                 />
               </div>
 
@@ -271,7 +245,7 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
                     key={format}
                     className="fb-file-row"
                     disabled={busy !== ''}
-                    onClick={() => downloadFromPc(format)}
+                    onClick={() => downloadToDevice(format)}
                   >
                     <span className="fb-file-icon">
                       <FileText size={26} />
@@ -297,26 +271,6 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
             </div>
           )}
 
-          {place === 'addplace' && (
-            <div className="fb-card">
-              <h3>Add a Place</h3>
-              <p className="fb-muted">
-                Storage services you could connect. None of these is connected, and none can be
-                connected yet.
-              </p>
-              <div className="fb-providers">
-                {PROVIDERS.map((p) => (
-                  <div key={p.id} className="fb-provider">
-                    <div>
-                      <strong>{p.name}</strong>
-                      <span>{p.text}</span>
-                    </div>
-                    <span className="fb-badge">Not available yet</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
