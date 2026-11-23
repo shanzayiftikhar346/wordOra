@@ -9,8 +9,6 @@ import {
   Undo2,
   Redo2,
   Search,
-  Cloud,
-  CloudOff,
   Share2,
   Printer,
   Settings,
@@ -37,6 +35,7 @@ import DesignTab from './components/DesignTab';
 import MailingsTab from './components/MailingsTab';
 import Ribbon from './ribbon/Ribbon';
 import FileTab from './components/FileTab';
+import SaveStatus from './components/SaveStatus';
 
 import FileBackstage from './FileBackstage/FileBackstage';
 import SignInRequiredDialog from './components/SignInRequiredDialog';
@@ -182,6 +181,8 @@ function Editor() {
 
   // Another tab or device saved this document after we opened it
   const [conflict, setConflict] = useState(false);
+  // "Decide later" was chosen: the dialog is closed but the conflict is still unresolved
+  const [conflictDeferred, setConflictDeferred] = useState(false);
 
   // Counts the retries after a failed autosave
   const [retry, setRetry] = useState(0);
@@ -206,6 +207,10 @@ function Editor() {
   );
 
   const [saveStatus, setSaveStatus] = useState('saved');
+  // true while a save request is running; text of the last save error (or '')
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [online, setOnline] = useState(() => navigator.onLine);
   const [edits, setEdits] = useState(0);
 
   const [searchText, setSearchText] = useState('');
@@ -355,8 +360,11 @@ function Editor() {
     if (!quill || !id) return false;
 
     const autosave = Boolean(options && options.autosave === true);
-    const silent = Boolean(options && options.silent === true);
-    const editsAtStart = editsRef.current;try {
+    const editsAtStart = editsRef.current;
+
+    setSaving(true);
+
+    try {
       const updated = await documentStore.saveContent(id, {
         title: nameRef.current,
         content: getContent(),
@@ -369,6 +377,8 @@ function Editor() {
       lastModifiedRef.current = updated.modifiedAt;
       patchDoc({ title: updated.title, modifiedAt: updated.modifiedAt });
 
+      setSaveError('');
+
       // If the person typed more while this was saving, it is still "unsaved"
       if (editsRef.current === editsAtStart) setSaveStatus('saved');
 
@@ -376,16 +386,19 @@ function Editor() {
     } catch (error) {
       if (error && error.code === 'conflict') {
         setConflict(true);
-      } else if (autosave) {
-        // Try again in a few seconds
-        window.setTimeout(() => setRetry((count) => count + 1), 8000);
-      } else if (!silent) {
-        window.alert(
-          (error && error.message) || 'Could not save the document.'
-        );
+      } else {
+        // Shown next to the title ("Unable to save – Retry"), not as a pop-up
+        setSaveError((error && error.message) || 'Could not save the document.');
+
+        if (autosave) {
+          // Try again in a few seconds
+          window.setTimeout(() => setRetry((count) => count + 1), 8000);
+        }
       }
 
       return false;
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -414,7 +427,7 @@ function Editor() {
       })
       .catch((error) => {
         setDocumentName(previous);
-        window.alert(
+        setSaveError(
           (error && error.message) || 'Could not rename the document.'
         );
       });
@@ -904,7 +917,14 @@ function Editor() {
   const keepMyVersion = () => {
     forceNext.current = true;
     setConflict(false);
+    setConflictDeferred(false);
     saveDocument();
+  };
+
+  // Reopens the conflict dialog from the status next to the title
+  const reviewConflict = () => {
+    setConflictDeferred(false);
+    setConflict(true);
   };
 
   // "Load the latest": drop my changes and show what was saved elsewhere
@@ -916,9 +936,10 @@ function Editor() {
         throw new Error('This document could not be found.');
       }
 
+      setConflictDeferred(false);
       showDocument(latest);
     } catch (error) {
-      window.alert(
+      setSaveError(
         (error && error.message) || 'Could not load the latest version.'
       );
     }
@@ -1004,6 +1025,45 @@ function Editor() {
     setShowNav(false);
     setFindDialog(mode);
   };
+
+  // Online / offline, for the save status next to the title
+  useEffect(() => {
+    const goOnline = () => {
+      setOnline(true);
+      // Changes typed while offline are sent as soon as the connection is back
+      setRetry((count) => count + 1);
+    };
+    const goOffline = () => setOnline(false);
+
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  // Ctrl + S saves the document (instead of the browser's "Save page" dialog)
+  const saveShortcutRef = useRef(null);
+  useEffect(() => {
+    saveShortcutRef.current = () => saveDocument({ silent: true });
+  });
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (saveShortcutRef.current) saveShortcutRef.current();
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -1128,17 +1188,14 @@ function Editor() {
                 }}
               />
 
-              <span className={`save-status ${saveStatus}`}>
-                {saveStatus === 'saved'
-                  ? <Cloud size={15} />
-                  : <CloudOff size={15} />
-                }
-
-                {saveStatus === 'saved'
-                  ? 'Saved'
-                  : 'Unsaved changes'
-                }
-              </span>
+              <SaveStatus
+                state={saving ? 'saving' : saveStatus}
+                online={online}
+                failed={saveError}
+                conflict={conflict || conflictDeferred}
+                onRetry={() => saveDocument({ silent: true })}
+                onReview={reviewConflict}
+              />
             </div>
 
           </div>
@@ -1586,7 +1643,7 @@ function Editor() {
                 Load the latest
               </button>
 
-              <button onClick={() => setConflict(false)}>
+              <button onClick={() => { setConflict(false); setConflictDeferred(true); }}>
                 Decide later
               </button>
 

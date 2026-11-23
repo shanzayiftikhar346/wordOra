@@ -173,8 +173,47 @@ body {
   white-space: nowrap;
 }
 
-.save-status.unsaved {
+.save-status.unsaved,
+.save-status.offline {
   color: #b7791f;
+}
+
+.save-status.failed,
+.save-status.conflict {
+  color: #b42318;
+}
+
+/* The retry / review states are buttons: reset the browser button look */
+.save-status-action {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.save-status-action:hover {
+  background: rgba(180, 35, 24, 0.08);
+}
+
+.save-status-action:focus-visible {
+  outline: 2px solid #0646b5;
+  outline-offset: 2px;
+}
+
+.save-status-spin {
+  animation: save-status-rotate 1s linear infinite;
+}
+
+@keyframes save-status-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-status-spin { animation: none; }
 }
 
 /* Search box in the middle */
@@ -1018,9 +1057,26 @@ body {
 /* 8. Responsive Design */
 
 @media (max-width: 1100px) {
-  .autosave-state,
-  .save-status {
+  .autosave-state {
     display: none;
+  }
+}
+
+/* The save status stays visible on small screens. Calm states shrink to an icon,
+   problems (offline, failed, conflict) keep their text. */
+@media (max-width: 700px) {
+  .save-status.saved .save-status-text,
+  .save-status.saving .save-status-text,
+  .save-status.unsaved .save-status-text {
+    display: none;
+  }
+
+  .save-status.offline .save-status-text,
+  .save-status.failed .save-status-text,
+  .save-status.conflict .save-status-text {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
