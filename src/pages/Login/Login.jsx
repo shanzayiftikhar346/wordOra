@@ -147,7 +147,7 @@ function Login({ isModal = false, onClose, onSwitch, onSuccess }) {
         {error && <p className="error-message" role="alert">{error}</p>}
 
         <button type="submit" className="login-button" disabled={loading}>
-          Login In <ArrowRight size={18} />
+          Login <ArrowRight size={18} />
         </button>
 
         <div className="divider"><span></span><p>or</p><span></span></div>
