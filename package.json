@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:formulas": "node --test src/components/spreadsheet/formulaEngine.test.js",
+    "test": "npm run test:formulas"
   },
   "dependencies": {
     "docx": "^9.15.4",

@@ -5,6 +5,8 @@
 // The saved source of truth is the Quill Delta (the spreadsheet blot's value).
 // This manager mirrors it at runtime so the grid, the #refs and the editor stay in sync.
 
+import { createCalculator } from './formulaEngine.js';
+
 export const MAX_ROWS = 200;
 export const MAX_COLS = 52;
 export const DEFAULT_COL_WIDTH = 96;
@@ -72,181 +74,27 @@ function normalize(s) {
   return out;
 }
 
-/* ---------------- formulas (no eval) ---------------- */
+/* ---------------- formulas ---------------- */
+// The formulas themselves are worked out by formulaEngine.js (no eval). Here we only keep
+// one calculator per sheet. It remembers every cell it has worked out, so a cell that
+// is shown several times (grid, #references) is calculated once. The memory is dropped
+// whenever any cell changes, so every formula that depends on the change is
+// recalculated the next time it is shown.
 
-class FormulaError extends Error {}
-const ERRS = new Set(['#CYCLE!', '#DIV/0!', '#VALUE!', '#ERR!', '#REF!', '#NAME?']);
-const isErr = (v) => typeof v === 'string' && ERRS.has(v);
-const ERR = () => new FormulaError('#ERR!');
+let formulaVersion = 0;
+const calculators = new WeakMap(); // sheet -> { version, calc }
 
-function tokenize(src) {
-  const toks = [];
-  const re = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|([A-Za-z]{1,3}[0-9]{1,4})(?::([A-Za-z]{1,3}[0-9]{1,4}))?(?![A-Za-z0-9(])|([A-Za-z]+)(?=\s*\()|([-+*/^(),]))\s*/y;
-  let last = 0;
-  while (last < src.length) {
-    re.lastIndex = last;
-    const m = re.exec(src);
-    if (!m) throw ERR();
-    last = re.lastIndex;
-    if (m[1] !== undefined) toks.push({ t: 'num', v: parseFloat(m[1]) });
-    else if (m[2]) toks.push(m[3] ? { t: 'range', a: m[2], b: m[3] } : { t: 'ref', v: m[2] });
-    else if (m[4]) toks.push({ t: 'fn', v: m[4].toUpperCase() });
-    else toks.push({ t: 'op', v: m[5] });
-  }
-  return toks;
-}
-
-// Value of one cell: '' | number | string. Formulas are evaluated.
-function cellValue(sheet, addr, stack) {
-  const key = addr.toUpperCase();
-  const raw = sheet.cells[key];
-  if (raw === undefined || raw === null || raw === '') return '';
-  // A formula is anything that starts with "=" (leading spaces are allowed: " =A1+B1")
-  if (typeof raw === 'string' && raw.trimStart()[0] === '=') {
-    if (stack.includes(key)) return '#CYCLE!';
-    return evalFormula(raw.trimStart().slice(1), sheet, [...stack, key]);
-  }
-  return String(raw);
-}
-
-function evalFormula(src, sheet, stack) {
-  try {
-    const toks = tokenize(src);
-    let p = 0;
-    const isOp = (v) => toks[p] && toks[p].t === 'op' && toks[p].v === v;
-    const num = (v) => {
-      if (Array.isArray(v)) throw new FormulaError('#VALUE!');
-      return v;
-    };
-
-    const scalar = (addr) => {
-      const v = cellValue(sheet, addr, stack);
-      if (typeof v === 'number') return v;
-      if (v === '') return 0;
-      if (isErr(v)) throw new FormulaError(v);
-      const n = Number(v);
-      if (Number.isNaN(n)) throw new FormulaError('#VALUE!');
-      return n;
-    };
-
-    const rangeValues = (a, b) => {
-      const A = parseAddress(a);
-      const B = parseAddress(b);
-      if (!A || !B) throw new FormulaError('#REF!');
-      const out = [];
-      for (let r = Math.min(A.row, B.row); r <= Math.max(A.row, B.row); r++) {
-        for (let c = Math.min(A.col, B.col); c <= Math.max(A.col, B.col); c++) {
-          if (r >= sheet.rows || c >= sheet.cols) continue;
-          const v = cellValue(sheet, toAddress(r, c), stack);
-          if (isErr(v)) throw new FormulaError(v);
-          if (typeof v === 'number') out.push(v);
-          else if (v !== '' && !Number.isNaN(Number(v))) out.push(Number(v));
-        }
-      }
-      return out;
-    };
-
-    const callFn = (name, args) => {
-      const flat = args.flat();
-      switch (name) {
-        case 'SUM': return flat.reduce((a, b) => a + b, 0);
-        case 'AVERAGE':
-          if (!flat.length) throw new FormulaError('#DIV/0!');
-          return flat.reduce((a, b) => a + b, 0) / flat.length;
-        case 'MIN': return flat.length ? Math.min(...flat) : 0;
-        case 'MAX': return flat.length ? Math.max(...flat) : 0;
-        case 'COUNT': return flat.length;
-        case 'ABS': return Math.abs(num(args[0]));
-        case 'ROUND': {
-          const d = args.length > 1 ? num(args[1]) : 0;
-          const f = Math.pow(10, d);
-          return Math.round(num(args[0]) * f) / f;
-        }
-        default: throw new FormulaError('#NAME?');
-      }
-    };
-
-    const expr = () => {
-      let v = term();
-      while (isOp('+') || isOp('-')) {
-        const o = toks[p++].v;
-        const r = term();
-        v = o === '+' ? num(v) + num(r) : num(v) - num(r);
-      }
-      return v;
-    };
-    const term = () => {
-      let v = power();
-      while (isOp('*') || isOp('/')) {
-        const o = toks[p++].v;
-        const r = power();
-        if (o === '*') v = num(v) * num(r);
-        else {
-          if (num(r) === 0) throw new FormulaError('#DIV/0!');
-          v = num(v) / num(r);
-        }
-      }
-      return v;
-    };
-    const power = () => {
-      const b = unary();
-      if (isOp('^')) {
-        p++;
-        return Math.pow(num(b), num(power()));
-      }
-      return b;
-    };
-    const unary = () => {
-      if (isOp('-')) { p++; return -num(unary()); }
-      if (isOp('+')) { p++; return num(unary()); }
-      return primary();
-    };
-    const primary = () => {
-      const t = toks[p++];
-      if (!t) throw ERR();
-      if (t.t === 'num') return t.v;
-      if (t.t === 'ref') return scalar(t.v);
-      if (t.t === 'range') return rangeValues(t.a, t.b);
-      if (t.t === 'fn') {
-        if (!isOp('(')) throw ERR();
-        p++;
-        const args = [];
-        if (!isOp(')')) {
-          for (;;) {
-            args.push(expr());
-            if (isOp(',')) { p++; continue; }
-            break;
-          }
-        }
-        if (!isOp(')')) throw ERR();
-        p++;
-        return callFn(t.v, args);
-      }
-      if (t.t === 'op' && t.v === '(') {
-        const v = expr();
-        if (!isOp(')')) throw ERR();
-        p++;
-        return v;
-      }
-      throw ERR();
-    };
-
-    const result = expr();
-    if (p < toks.length) throw ERR();
-    if (Array.isArray(result)) return '#VALUE!';
-    if (typeof result === 'number' && !Number.isFinite(result)) return '#ERR!';
-    return result;
-  } catch (e) {
-    if (e instanceof FormulaError) return e.message;
-    return '#ERR!';
-  }
+function calculatorFor(sheet) {
+  const entry = calculators.get(sheet);
+  if (entry && entry.version === formulaVersion) return entry.calc;
+  const calc = createCalculator(sheet);
+  calculators.set(sheet, { version: formulaVersion, calc });
+  return calc;
 }
 
 // Text shown in a cell / in a #reference
 export function displayValue(sheet, addr) {
-  const v = cellValue(sheet, addr, []);
-  if (typeof v === 'number') return String(+v.toPrecision(12));
-  return String(v);
+  return calculatorFor(sheet).display(addr);
 }
 
 /* ---------------- manager ---------------- */
@@ -342,6 +190,7 @@ class CellReferenceManager {
 
   changed() {
     this.version++;
+    formulaVersion++; // forget every calculated value; formulas are recalculated when shown
     this.listeners.forEach((fn) => fn());
     this.docChanged();
   }
