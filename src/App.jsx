@@ -12,6 +12,7 @@ import Settings from './pages/Settings/Settings';
 import ResetPassword from './pages/ResetPassword/ResetPassword';
 import SharedDocument from './pages/SharedDocument/SharedDocument';
 
+import Toaster from './components/Toaster';
 import { getSession, refreshSession } from './services/authService';
 
 // "/" sends signed-in users to the dashboard and guests to the login page
@@ -53,6 +54,7 @@ function App() {
   return (
     <BrowserRouter>
       <SessionWatcher />
+      <Toaster />
       <Routes>
         <Route path="/" element={<HomeRedirect />} />
         <Route path="/login" element={<Login />} />

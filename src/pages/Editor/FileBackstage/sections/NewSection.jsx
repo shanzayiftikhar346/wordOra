@@ -1,3 +1,4 @@
+import { notify } from '../../../../utils/notify';
 import { templates } from '../../../Dashboard/data/templates';
 import { documentStore } from '../../../../services/documentStore';
 import { TemplateCard } from '../parts';
@@ -8,7 +9,7 @@ function NewSection({ leaveTo }) {
       const created = await documentStore.create(template);
       leaveTo(() => `/editor/${created.id}`);
     } catch (error) {
-      window.alert((error && error.message) || 'Could not create the document.');
+      notify((error && error.message) || 'Could not create the document.');
     }
   };
   const blank = templates.find((t) => t.id === 'blank');

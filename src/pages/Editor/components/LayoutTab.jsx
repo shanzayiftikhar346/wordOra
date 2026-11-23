@@ -1,3 +1,4 @@
+import { notify } from '../../../utils/notify';
 import { useState, useEffect } from 'react';
 import RibbonButton from '../ribbon/RibbonButton';
 import { RibbonGroup, RibbonCol } from '../ribbon/RibbonLayout';
@@ -43,7 +44,7 @@ function LayoutTab({ quill, pageSetup = DEFAULT_PAGE_SETUP, setPageSetup }) {
     if (!quill) return;
     const el = getSelectedObject();
     if (!el) {
-      window.alert(NO_OBJECT_MESSAGE);
+      notify(NO_OBJECT_MESSAGE);
       return;
     }
     fn(el);

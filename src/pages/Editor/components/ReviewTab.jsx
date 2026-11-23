@@ -1,3 +1,4 @@
+import { notify } from '../../../utils/notify';
 import { useState, useEffect, useRef } from 'react';
 import RibbonButton from '../ribbon/RibbonButton';
 import { RibbonGroup, RibbonCol } from '../ribbon/RibbonLayout';
@@ -486,7 +487,7 @@ function ReviewTab({ quill, pageCount = 1 }) {
   };
 
   const tooLocked = () => {
-    if (locked) { window.alert('The document is read-only. Turn off Restrict Editing or Unprotect it first.'); return true; }
+    if (locked) { notify('The document is read-only. Turn off Restrict Editing or Unprotect it first.'); return true; }
     return false;
   };
 
@@ -494,7 +495,7 @@ function ReviewTab({ quill, pageCount = 1 }) {
     if (!quill || tooLocked()) return;
     const range = quill.getSelection(true);
     if (!range || range.length === 0) {
-      window.alert('Select the text you want to comment on first.');
+      notify('Select the text you want to comment on first.');
       return;
     }
     open('newcomment', { index: range.index, length: range.length });
@@ -504,25 +505,25 @@ function ReviewTab({ quill, pageCount = 1 }) {
     if (!quill || tooLocked()) return;
     if (all) {
       const runs = listComments(quill);
-      if (!runs.length) { window.alert('There are no comments in this document.'); return; }
+      if (!runs.length) { notify('There are no comments in this document.'); return; }
       if (!window.confirm(`Delete all ${runs.length} comment${runs.length === 1 ? '' : 's'}?`)) return;
       [...runs].reverse().forEach((run) => removeComment(quill, run));
       return;
     }
     const r = quill.getSelection(true);
     const hit = commentsAt(quill, r.index, r.length)[0];
-    if (!hit) { window.alert('Place the cursor in commented text first.'); return; }
+    if (!hit) { notify('Place the cursor in commented text first.'); return; }
     removeComment(quill, hit);
   };
 
   const step = (fn, dir, none) => {
     if (!quill) return;
-    if (!fn(quill, dir)) window.alert(none);
+    if (!fn(quill, dir)) notify(none);
   };
 
   const resolve = (accept, all) => {
     if (!quill || tooLocked()) return;
-    if (!resolveChanges(quill, accept, all)) window.alert('There are no tracked changes to ' + (accept ? 'accept.' : 'reject.'));
+    if (!resolveChanges(quill, accept, all)) notify('There are no tracked changes to ' + (accept ? 'accept.' : 'reject.'));
   };
 
   const toggleTracking = () => {

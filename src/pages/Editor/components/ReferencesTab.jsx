@@ -1,3 +1,4 @@
+import { notify } from '../../../utils/notify';
 import { useState } from 'react';
 import RibbonButton from '../ribbon/RibbonButton';
 import { RibbonGroup, RibbonCol } from '../ribbon/RibbonLayout';
@@ -182,7 +183,7 @@ function ReferencesTab({ quill, pageOf = () => 1 }) {
   const hold = () => { if (quill) quill.getSelection(true); };
 
   const needHeadings = () =>
-    window.alert('There are no headings to list. Apply Heading 1 or Heading 2 to your titles first.');
+    notify('There are no headings to list. Apply Heading 1 or Heading 2 to your titles first.');
 
   const makeToc = (levels, pages) => {
     if (!quill) return;
@@ -235,7 +236,7 @@ function ReferencesTab({ quill, pageOf = () => 1 }) {
             tip="Refresh the table of contents"
             onClick={() => {
               if (!quill) return;
-              if (!refreshToc(quill, pageOf)) window.alert('There is no table of contents yet. Insert one first.');
+              if (!refreshToc(quill, pageOf)) notify('There is no table of contents yet. Insert one first.');
             }}
           />
         </RibbonCol>
@@ -265,7 +266,7 @@ function ReferencesTab({ quill, pageOf = () => 1 }) {
             label="Next Footnote"
             tip="Jump to the next footnote"
             onClick={() => {
-              if (quill && !nextNote(quill, 'f')) window.alert('There are no footnotes in this document.');
+              if (quill && !nextNote(quill, 'f')) notify('There are no footnotes in this document.');
             }}
           />
         </RibbonCol>
@@ -322,7 +323,7 @@ function ReferencesTab({ quill, pageOf = () => 1 }) {
                     key={h}
                     onClick={() => {
                       if (quill && !insertBibliography(quill, h)) {
-                        window.alert('There are no sources yet. Use Manage Sources to add some.');
+                        notify('There are no sources yet. Use Manage Sources to add some.');
                       }
                       close();
                     }}
@@ -363,7 +364,7 @@ function ReferencesTab({ quill, pageOf = () => 1 }) {
               if (!quill) return;
               hold();
               if (!listCaptions(quill).length) {
-                window.alert('There are no captions yet. Insert a caption first.');
+                notify('There are no captions yet. Insert a caption first.');
                 return;
               }
               setDialog('xref');
@@ -490,7 +491,7 @@ function ReferencesTab({ quill, pageOf = () => 1 }) {
           onSubmit={({ label }) => {
             setDialog(null);
             if (quill && !insertTableOfFigures(quill, label, pageOf)) {
-              window.alert(`There are no "${label}" captions in this document.`);
+              notify(`There are no "${label}" captions in this document.`);
             }
           }}
           onClose={() => setDialog(null)}

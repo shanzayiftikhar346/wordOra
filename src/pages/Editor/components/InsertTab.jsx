@@ -1,5 +1,6 @@
 
 
+import { notify } from '../../../utils/notify';
 import { useState, useRef, useEffect } from 'react';
 import Quill from 'quill';
 import RibbonButton from '../ribbon/RibbonButton';
@@ -201,10 +202,7 @@ function InsertTab({ quill }) {
     const table = quill.getModule('table');
 
     if (!table || typeof table.insertTable !== 'function') {
-      window.alert(
-        'Tables need the Quill table module. Add  table: true  to the editor modules ' +
-          '(Quill 2) and try again.'
-      );
+      notify('Tables are not available because the editor was started without table support.', 'error');
       return;
     }
 
@@ -399,12 +397,12 @@ function InsertTab({ quill }) {
     if (!file || !quill) return;
 
     if (!file.type.startsWith('image/')) {
-      window.alert('Please choose a picture file (PNG, JPG, GIF or WebP).');
+      notify('Please choose a picture file (PNG, JPG, GIF or WebP).');
       return;
     }
 
     if (file.size > MAX_FILE_BYTES) {
-      window.alert('This picture is larger than 10 MB. Please choose a smaller one.');
+      notify('This picture is larger than 10 MB. Please choose a smaller one.');
       return;
     }
 
@@ -421,7 +419,7 @@ function InsertTab({ quill }) {
       quill.insertEmbed(range.index, 'image', dataUrl, 'user');
       quill.setSelection(range.index + 1, 0);
     } catch {
-      window.alert('Could not insert this picture.');
+      notify('Could not insert this picture.');
     }
 
     setBusy(false);
@@ -737,7 +735,7 @@ function InsertTab({ quill }) {
               quill.getSelection(true);
 
               if (!listBookmarks(quill).length) {
-                window.alert('There are no bookmarks yet. Insert a bookmark first.');
+                notify('There are no bookmarks yet. Insert a bookmark first.');
                 return;
               }
 

@@ -1,4 +1,5 @@
 ﻿import { useState, useRef, useEffect } from 'react';
+import { notify } from '../../utils/notify';
 import { useNavigate, useParams } from 'react-router-dom';
 import Quill from 'quill';
 
@@ -12,6 +13,7 @@ import {
   Share2,
   Printer,
   Settings,
+  Keyboard,
   Minus,
   Plus,
   Square,
@@ -36,6 +38,7 @@ import MailingsTab from './components/MailingsTab';
 import Ribbon from './ribbon/Ribbon';
 import FileTab from './components/FileTab';
 import SaveStatus from './components/SaveStatus';
+import ShortcutsDialog from './components/ShortcutsDialog';
 
 import FileBackstage from './FileBackstage/FileBackstage';
 import SignInRequiredDialog from './components/SignInRequiredDialog';
@@ -211,6 +214,7 @@ function Editor() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [online, setOnline] = useState(() => navigator.onLine);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [edits, setEdits] = useState(0);
 
   const [searchText, setSearchText] = useState('');
@@ -581,7 +585,7 @@ function Editor() {
 
   const saveAndClose = async () => {
     if (!(await saveDocument({ silent: true }))) {
-      window.alert(
+      notify(
         'Could not save the document. Your changes are still open.'
       );
       return;
@@ -921,6 +925,13 @@ function Editor() {
     saveDocument();
   };
 
+  // Settings is a separate page: unsaved text is saved first, and if that
+  // fails the person stays here instead of losing it
+  const openSettings = async () => {
+    if (saveStatus === 'unsaved' && !(await saveDocument({ silent: true }))) return;
+    navigate('/settings');
+  };
+
   // Reopens the conflict dialog from the status next to the title
   const reviewConflict = () => {
     setConflictDeferred(false);
@@ -1052,9 +1063,14 @@ function Editor() {
 
   useEffect(() => {
     const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+
+      if (e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (saveShortcutRef.current) saveShortcutRef.current();
+      } else if (e.key === '/') {
+        e.preventDefault();
+        setShowShortcuts((open) => !open);
       }
     };
 
@@ -1241,7 +1257,18 @@ function Editor() {
 
             <button
               className="icon-button"
+              title="Keyboard shortcuts (Ctrl+/)"
+              aria-label="Keyboard shortcuts"
+              onClick={() => setShowShortcuts(true)}
+            >
+              <Keyboard size={18} />
+            </button>
+
+            <button
+              className="icon-button"
               title="Settings"
+              aria-label="Settings"
+              onClick={openSettings}
             >
               <Settings size={18} />
             </button>
@@ -1613,6 +1640,8 @@ function Editor() {
         }}
         onClose={() => setLockedFeature(null)}
       />
+
+      {showShortcuts && <ShortcutsDialog onClose={() => setShowShortcuts(false)} />}
 
       {/* SAVED SOMEWHERE ELSE: ASK WHAT TO DO */}
       {conflict && (

@@ -1,3 +1,4 @@
+import { notify } from '../../../utils/notify';
 import { useState, useEffect, useRef } from 'react';
 import RibbonButton from '../ribbon/RibbonButton';
 import { RibbonGroup, RibbonCol } from '../ribbon/RibbonLayout';
@@ -60,12 +61,12 @@ function RecipientsDialog({ onClose }) {
     try {
       const parsed = csvToRecipients(await readFileText(file));
       if (!parsed) {
-        window.alert('The file needs a header row and at least one record.');
+        notify('The file needs a header row and at least one record.');
         return;
       }
       setRecipients(parsed.columns, parsed.rows);
     } catch (err) {
-      window.alert(err.message);
+      notify(err.message);
     }
   };
 
@@ -251,12 +252,12 @@ function MailingsTab({ quill }) {
     try {
       const parsed = csvToRecipients(await readFileText(file));
       if (!parsed) {
-        window.alert('The file needs a header row and at least one record.');
+        notify('The file needs a header row and at least one record.');
         return;
       }
       setRecipients(parsed.columns, parsed.rows);
     } catch (err) {
-      window.alert(err.message);
+      notify(err.message);
     }
   };
 
@@ -275,7 +276,7 @@ function MailingsTab({ quill }) {
       city ? `«${city}»` : ''
     ].filter(Boolean);
     if (!lines.length) {
-      window.alert('The recipient list has no name or address columns. Use Insert Merge Field instead.');
+      notify('The recipient list has no name or address columns. Use Insert Merge Field instead.');
       return;
     }
     const r = quill.getSelection(true);
@@ -294,14 +295,14 @@ function MailingsTab({ quill }) {
   /* ----- Finish ----- */
 
   const noRecords = () => {
-    window.alert('There are no recipients to merge. Choose Select Recipients first.');
+    notify('There are no recipients to merge. Choose Select Recipients first.');
   };
 
   const finishInDocument = () => {
     if (!quill) return;
     if (!records.length) return noRecords();
     if (!quill.root.querySelector('.wo-mergefield')) {
-      window.alert('The document has no merge fields. Use Insert Merge Field first.');
+      notify('The document has no merge fields. Use Insert Merge Field first.');
       return;
     }
     const { delta, count } = buildMergedDelta(quill, state.mergeType);

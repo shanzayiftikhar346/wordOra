@@ -1,3 +1,4 @@
+import { notify } from '../../../../utils/notify';
 import { useState, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { templates } from '../../../Dashboard/data/templates';
@@ -39,7 +40,7 @@ function HomeSection({ leaveTo, onMoreTemplates }) {
       const created = await documentStore.create(template);
       leaveTo(() => `/editor/${created.id}`);
     } catch (error) {
-      window.alert((error && error.message) || 'Could not create the document.');
+      notify((error && error.message) || 'Could not create the document.');
     }
   };
   const open = (id) => leaveTo(() => `/editor/${id}`);

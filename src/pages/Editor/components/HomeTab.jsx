@@ -1,4 +1,5 @@
 
+import { notify } from '../../../utils/notify';
 import { useState, useEffect, useRef } from 'react';
 import Quill from 'quill';
 
@@ -259,7 +260,7 @@ function HomeTab({ quill, openFindDialog }) {
       quill.insertText(range.index, text);
       quill.setSelection(range.index + text.length);
     } catch {
-      alert(
+      notify(
         'Allow clipboard access in your browser to use Paste, or press Ctrl + V.'
       );
     }
