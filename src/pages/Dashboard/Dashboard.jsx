@@ -7,6 +7,7 @@ import TemplateGallery from './components/TemplateGallery';
 import DocumentList from './components/DocumentList';
 import AppTitleBar from '../../components/AppTitleBar';
 import { templates } from './data/templates';
+import { spreadsheetTemplates } from './data/spreadsheetTemplates';
 import { useDocuments } from './hooks/useDocuments';
 import { exportAsWord, exportAsText } from '../../utils/exportDocument';
 // import { getSession, clearSession } from '../../services/authService';
@@ -121,7 +122,11 @@ function Dashboard() {
   if (view === 'home') {
     content = (
       <>
-        <TemplateGallery templates={templates} onSelect={createFrom} />
+        <TemplateGallery
+          templates={templates}
+          spreadsheetTemplates={spreadsheetTemplates}
+          onSelect={createFrom}
+        />
         <DocumentList
           key="home"
           title="Recent documents"

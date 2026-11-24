@@ -1184,3 +1184,10 @@
   background: #fdf0ee;
 }
 
+
+.fb-subtitle {
+  margin: 22px 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #3b4660;
+}

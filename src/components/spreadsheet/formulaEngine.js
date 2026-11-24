@@ -217,8 +217,10 @@ const toNumber = (v) => {
   if (isErrorValue(v)) throw fail(v);
   const text = String(v).trim();
   const n = Number(text);
-  if (text === '' || Number.isNaN(n)) throw fail('#VALUE!');
-  return n;
+  if (text !== '' && !Number.isNaN(n)) return n;
+  // a date written as text, such as 2026-12-31, counts as its serial number: =B2-TODAY()
+  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(text)) return toSerial(text);
+  throw fail('#VALUE!');
 };
 
 const toText = (v) => {
@@ -370,6 +372,9 @@ const scalarArg = (v) => {
   return v;
 };
 
+// The criteria of COUNTIF / SUMIF / AVERAGEIF is often a single cell, as in SUMIF(A:A, F4, B:B)
+const criteriaArg = (v) => (isRange(v) && v.values.length === 1 ? v.values[0] : scalarArg(v));
+
 // Functions get already-calculated arguments, except those in LAZY (IF, IFERROR),
 // which get a function per argument so an unused branch is never calculated.
 const FUNCTIONS = {
@@ -435,13 +440,13 @@ const FUNCTIONS = {
   COUNTIF: (a) => {
     needArgs(a, 2);
     if (!isRange(a[0])) throw fail('#VALUE!');
-    const test = makeCriteria(scalarArg(a[1]));
+    const test = makeCriteria(criteriaArg(a[1]));
     return a[0].values.filter(test).length;
   },
   SUMIF: (a) => {
     needArgs(a, 2, 3);
     if (!isRange(a[0])) throw fail('#VALUE!');
-    const test = makeCriteria(scalarArg(a[1]));
+    const test = makeCriteria(criteriaArg(a[1]));
     const source = a[2] === undefined ? a[0] : a[2];
     if (!isRange(source)) throw fail('#VALUE!');
     let total = 0;
@@ -460,7 +465,7 @@ const FUNCTIONS = {
   AVERAGEIF: (a) => {
     needArgs(a, 2, 3);
     if (!isRange(a[0])) throw fail('#VALUE!');
-    const test = makeCriteria(scalarArg(a[1]));
+    const test = makeCriteria(criteriaArg(a[1]));
     const source = a[2] === undefined ? a[0] : a[2];
     if (!isRange(source)) throw fail('#VALUE!');
     let total = 0;

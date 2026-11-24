@@ -12,17 +12,24 @@ function TemplatePreview({ html }) {
   );
 }
 
-function TemplateGallery({ templates, onSelect }) {
-  const [browsing, setBrowsing] = useState(false);
+function TemplateGallery({ templates, spreadsheetTemplates = [], onSelect }) {
+  const [browsing, setBrowsing] = useState(null); // null, 'documents' or 'spreadsheets'
   const [filter, setFilter] = useState('');
 
+  const list = browsing === 'spreadsheets' ? spreadsheetTemplates : templates;
   const featured = templates.filter((t) => t.featured);
-  const matches = templates.filter((t) =>
+  const featuredSheets = spreadsheetTemplates.filter((t) => t.featured);
+  const matches = list.filter((t) =>
     t.name.toLowerCase().includes(filter.trim().toLowerCase())
   );
 
+  const open = (kind) => {
+    setFilter('');
+    setBrowsing(kind);
+  };
+
   const pick = (template) => {
-    setBrowsing(false);
+    setBrowsing(null);
     onSelect(template);
   };
 
@@ -34,18 +41,37 @@ function TemplateGallery({ templates, onSelect }) {
   );
 
   return (
-    <section className="dash-section">
-      <div className="dash-section-head">
-        <h2>Start a new document</h2>
-        <button className="dash-link" onClick={() => setBrowsing(true)}>
-          Browse Templates
-        </button>
-      </div>
+    <>
+      <section className="dash-section">
+        <div className="dash-section-head">
+          <h2>Start a new document</h2>
+          <button className="dash-link" onClick={() => open('documents')}>
+            Browse Templates
+          </button>
+        </div>
 
-      <div className="dash-templates">{featured.map(renderCard)}</div>
+        <div className="dash-templates">{featured.map(renderCard)}</div>
+      </section>
+
+      {spreadsheetTemplates.length > 0 && (
+        <section className="dash-section">
+          <div className="dash-section-head">
+            <h2>Start a new spreadsheet</h2>
+            <button className="dash-link" onClick={() => open('spreadsheets')}>
+              Browse Spreadsheet Templates
+            </button>
+          </div>
+
+          <div className="dash-templates">{featuredSheets.map(renderCard)}</div>
+        </section>
+      )}
 
       {browsing && (
-        <Modal title="All templates" onClose={() => setBrowsing(false)} wide>
+        <Modal
+          title={browsing === 'spreadsheets' ? 'Spreadsheet templates' : 'All templates'}
+          onClose={() => setBrowsing(null)}
+          wide
+        >
           <input
             className="dash-modal-input"
             placeholder="Search templates"
@@ -57,7 +83,7 @@ function TemplateGallery({ templates, onSelect }) {
           {matches.length === 0 && <p className="dash-empty">No templates match.</p>}
         </Modal>
       )}
-    </section>
+    </>
   );
 }
 

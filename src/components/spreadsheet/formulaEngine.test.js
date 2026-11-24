@@ -300,3 +300,19 @@ test('every function the product promises is supported', () => {
   for (const name of promised) assert.ok(SUPPORTED_FUNCTIONS.includes(name), name + ' missing');
   assert.doesNotThrow(() => parseFormula('SUM(A1:B2)'));
 });
+
+test('a date typed as text works in arithmetic', () => {
+  assert.equal(f('=A1-A2', { A1: '2026-03-01', A2: '2026-02-01' }), '28');
+  assert.equal(f('=A1+1', { A1: '2026-02-28' }), '46082');
+  assert.equal(f('=A1-A2', { A1: '2026-13-45x', A2: '2026-02-01' }), '#VALUE!'); // not a date: still an error
+  assert.equal(f('=A1+1', { A1: 'hello' }), '#VALUE!');
+});
+
+test('criteria can be a cell reference: SUMIF(range, F1, sums)', () => {
+  const cells = { A1: 'x', A2: 'y', A3: 'x', B1: '1', B2: '2', B3: '4', F1: 'x', F2: '>1' };
+  assert.equal(f('=SUMIF(A1:A3,F1,B1:B3)', cells), '5');
+  assert.equal(f('=COUNTIF(A1:A3,F1)', cells), '2');
+  assert.equal(f('=AVERAGEIF(A1:A3,F1,B1:B3)', cells), '2.5');
+  assert.equal(f('=COUNTIF(B1:B3,F2)', cells), '2'); // the criteria text can hold an operator
+  assert.equal(f('=COUNTIF(A1:A3,F1:F2)', cells), '#VALUE!'); // but not a group of cells
+});
