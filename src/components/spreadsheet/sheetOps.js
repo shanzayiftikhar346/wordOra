@@ -152,6 +152,37 @@ export function deleteLines(sheet, axis, index, count = 1) {
 
 export { changeLineSizes };
 
+// Moves any per-cell data kept by address (such as formats) like changeLines moves cells,
+// but without touching formulas. count > 0 inserts, count < 0 deletes.
+export function moveKeys(map, axis, index, count) {
+  const out = {};
+  for (const [addr, value] of Object.entries(map || {})) {
+    const at = parseAddress(addr);
+    if (!at) continue;
+    const moved = moveLine(at[axis], index, count);
+    if (moved === null) continue;
+    const row = axis === 'row' ? moved : at.row;
+    const col = axis === 'col' ? moved : at.col;
+    out[toAddress(row, col)] = value;
+  }
+  return out;
+}
+
+// After a sort: per-cell data follows its row. order[i] = the old row now at row block.top + i
+export function reorderKeys(map, block, order) {
+  const out = { ...(map || {}) };
+  for (let r = block.top; r <= block.bottom; r++) {
+    for (let c = block.left; c <= block.right; c++) delete out[toAddress(r, c)];
+  }
+  order.forEach((oldRow, i) => {
+    for (let c = block.left; c <= block.right; c++) {
+      const value = (map || {})[toAddress(oldRow, c)];
+      if (value !== undefined) out[toAddress(block.top + i, c)] = value;
+    }
+  });
+  return out;
+}
+
 /* ---------------- sorting ---------------- */
 
 // Sort key: numbers first (by value), then text (without regard to capitals), empty cells last

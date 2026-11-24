@@ -176,7 +176,7 @@
 .wo-cell {
   position: relative;
   cursor: cell;
-  background: #fff;
+  background: var(--cell-bg, #fff);
 }
 
 .wo-cell-text {
@@ -307,3 +307,57 @@
 
 .wo-sheet-actions:hover { background: #eef3ff; }
 .wo-sheet-actions:focus-visible { outline: 2px solid #0646b5; outline-offset: 2px; }
+
+/* Formatting row */
+.wo-fmt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #e3e8f2;
+  background: #f7f9fd;
+}
+
+.wo-fmt-btn,
+.wo-fmt-select,
+.wo-fmt-color {
+  min-width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #1f2a44;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.wo-fmt-btn.text { padding: 0 10px; }
+.wo-fmt-btn.bold { font-weight: 700; }
+.wo-fmt-btn.italic { font-style: italic; }
+.wo-fmt-btn.underline { text-decoration: underline; }
+.wo-fmt-btn:hover,
+.wo-fmt-color:hover { background: #e6edfb; }
+.wo-fmt-btn.on { background: #d6e3ff; border-color: #9db8ee; }
+.wo-fmt-btn:focus-visible,
+.wo-fmt-select:focus-visible,
+.wo-fmt-color:focus-within { outline: 2px solid #0646b5; outline-offset: 1px; }
+
+.wo-fmt-select { padding: 0 6px; border-color: #c9d3ea; background: #fff; max-width: 150px; }
+.wo-fmt-select.narrow { max-width: 74px; }
+.wo-fmt-sep { width: 1px; height: 20px; margin: 0 2px; background: #d3dbec; }
+
+.wo-fmt-color { position: relative; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
+.wo-fmt-color span { display: inline-block; min-width: 16px; text-align: center; font-weight: 700; border-bottom: 3px solid #000; line-height: 1.1; }
+.wo-fmt-color span.fill { border: 1px solid #9aa4bd; border-radius: 3px; height: 16px; }
+.wo-fmt-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* Larger touch targets, and a row that scrolls sideways instead of taking the whole screen */
+@media (max-width: 768px) {
+  .wo-fmt-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .wo-fmt-btn,
+  .wo-fmt-select,
+  .wo-fmt-color { flex: 0 0 auto; min-width: 40px; height: 40px; }
+  .wo-sheet-actions { min-height: 36px; }
+}

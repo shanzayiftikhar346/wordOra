@@ -91,3 +91,120 @@ test('a saved sheet (snapshot) keeps everything after the changes', () => {
   assert.equal(reopened.rows, 11);
   assert.equal(displayValue(reopened, 'A3'), '2');
 });
+
+/* ---------------- formats ---------------- */
+
+const range = (r1, r2, c1, c2) => ({ r1, r2, c1, c2 });
+
+test('format a range, show numbers formatted, keep the real value', () => {
+  const s = newSheet({ A1: '1234.5', A2: '0.256', B1: '=A1*2' });
+  manager.formatRange(s.id, range(0, 0, 0, 1), { numFmt: 'currency', symbol: '€', b: true });
+  manager.formatRange(s.id, range(1, 1, 0, 0), { numFmt: 'percent', decimals: 1 });
+  assert.equal(s.show('A1'), '€1,234.50');
+  assert.equal(s.show('B1'), '€2,469.00'); // a formula result is formatted too
+  assert.equal(s.show('A2'), '25.6%');
+  assert.equal(s.live().cells.A1, '1234.5'); // the cell still holds the number
+  assert.equal(manager.getFormat(s.id, 'A1').b, true);
+  manager.formatRange(s.id, range(0, 0, 0, 0), { b: false });
+  assert.equal(manager.getFormat(s.id, 'A1').b, undefined);
+});
+
+test('clearing the last property removes the format; clearFormats removes them all', () => {
+  const s = newSheet({ A1: '1' });
+  manager.formatRange(s.id, range(0, 0, 0, 0), { i: true });
+  manager.formatRange(s.id, range(0, 0, 0, 0), { i: false });
+  assert.equal(manager.getFormat(s.id, 'A1'), null);
+  assert.deepEqual(s.live().formats, {});
+  manager.formatRange(s.id, range(0, 2, 0, 2), { bg: '#ffff00' });
+  assert.equal(Object.keys(s.live().formats).length, 9);
+  manager.clearFormats(s.id, range(0, 2, 0, 2));
+  assert.deepEqual(s.live().formats, {});
+});
+
+test('formatting too many cells at once is refused', () => {
+  const s = newSheet({}, 200, 52);
+  assert.throws(() => manager.formatRange(s.id, range(0, 199, 0, 51), { b: true }), /fewer cells/);
+  assert.deepEqual(s.live().formats, {});
+});
+
+test('formats move with their cells when rows and columns are inserted or deleted', () => {
+  const s = newSheet({ A1: '1', A2: '2', B2: '3' });
+  manager.formatRange(s.id, range(1, 1, 0, 1), { b: true }); // row 2
+  manager.insertLines(s.id, 'row', 0, 1);
+  assert.deepEqual(Object.keys(s.live().formats).sort(), ['A3', 'B3']);
+  manager.insertLines(s.id, 'col', 0, 1);
+  assert.deepEqual(Object.keys(s.live().formats).sort(), ['B3', 'C3']);
+  manager.deleteLines(s.id, 'row', 2, 1); // delete the formatted row
+  assert.deepEqual(s.live().formats, {});
+});
+
+test('formats follow their rows when sorting', () => {
+  const s = newSheet({ A1: '3', A2: '1', A3: '2' });
+  manager.formatRange(s.id, range(0, 0, 0, 0), { color: '#ff0000' }); // the 3
+  manager.sortBlock(s.id, { top: 0, bottom: 2, left: 0, right: 0 }, 0, true);
+  assert.equal(s.live().cells.A3, '3');
+  assert.deepEqual(Object.keys(s.live().formats), ['A3']);
+  assert.equal(manager.getFormat(s.id, 'A3').color, '#ff0000');
+});
+
+test('a sheet from a saved document is cleaned: bad formats, outside cells and odd values are dropped', () => {
+  const live = manager.claim({
+    id: 'evil-' + n++, name: 'Evil', rows: 3, cols: 3,
+    cells: { A1: 'ok', B2: 7, Z99: 'outside', 'not an address': 'x', C3: { nested: true }, A2: 'y'.repeat(9000) },
+    formats: {
+      A1: { b: true, color: 'url(javascript:alert(1))', bg: '#00ff00', evil: 'x' },
+      Z99: { b: true },
+      B2: { align: 'diagonal' },
+      C1: 'not an object'
+    }
+  }, { isConnected: true });
+  assert.equal(live.cells.A1, 'ok');
+  assert.equal(live.cells.B2, '7');
+  assert.equal(live.cells.Z99, undefined);
+  assert.equal(live.cells['not an address'], undefined);
+  assert.equal(live.cells.C3, undefined);
+  assert.equal(live.cells.A2.length, 5000);
+  assert.deepEqual(live.formats, { A1: { b: true, bg: '#00ff00' } });
+});
+
+/* ---------------- saving and reopening ---------------- */
+
+// A very small stand-in for the editor's element, enough for syncDom / readDom
+function fakeEditor(...sheetIds) {
+  const nodes = sheetIds.map((id) => {
+    const attrs = {};
+    return { dataset: { sheetId: id }, setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => attrs[k] ?? null };
+  });
+  return { nodes, root: { querySelectorAll: () => nodes } };
+}
+
+test('a spreadsheet survives save and reopen: cells, formulas, formats, sizes', () => {
+  const s = newSheet({ A1: '10', A2: '20', A3: '=SUM(A1:A2)' });
+  manager.formatRange(s.id, range(2, 2, 0, 0), { b: true, numFmt: 'currency' });
+  manager.setColWidth(s.id, 0, 150);
+  manager.insertLines(s.id, 'row', 0, 1);
+
+  const editor = fakeEditor(s.id);
+  manager.syncDom(editor.root); // what happens just before the document is saved
+
+  // the page is reloaded: the manager knows nothing, only the saved element is left
+  const text = editor.nodes[0].getAttribute('data-wo-sheet');
+  const saved = { dataset: {}, getAttribute: (k) => (k === 'data-wo-sheet' ? text : null) };
+  const value = manager.readDom(saved);
+  const reopened = manager.claim(value, { isConnected: true });
+
+  assert.equal(reopened.cells.A4, '=SUM(A2:A3)');
+  assert.equal(displayValue(reopened, 'A4'), '$30.00');
+  assert.equal(reopened.colWidths[0], 150);
+  assert.equal(reopened.rows, 11);
+  assert.equal(reopened.formats.A4.b, true);
+});
+
+test('readDom: nothing saved, damaged data or the wrong kind of data gives null', () => {
+  const node = (text) => ({ getAttribute: () => text });
+  assert.equal(manager.readDom(node(null)), null);
+  assert.equal(manager.readDom(node('{ not json')), null);
+  assert.equal(manager.readDom(node('[1,2]')), null);
+  assert.equal(manager.readDom(node('"text"')), null);
+  assert.equal(manager.readDom(null), null);
+});

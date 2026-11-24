@@ -9,10 +9,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:formulas": "node --test src/components/spreadsheet/formulaEngine.test.js",
-    "test": "npm run test:formulas && npm run test:sheetops && npm run test:manager && npm run test:storage",
+    "test": "npm run test:formulas && npm run test:sheetops && npm run test:cellformat && npm run test:manager && npm run test:storage",
     "test:storage": "node --import ./scripts/register-extensionless.mjs --test src/services/guestStorage.test.js",
     "test:sheetops": "node --test src/components/spreadsheet/sheetOps.test.js",
-    "test:manager": "node --import ./scripts/register-extensionless.mjs --test src/components/spreadsheet/CellReferenceManager.test.js"
+    "test:manager": "node --import ./scripts/register-extensionless.mjs --test src/components/spreadsheet/CellReferenceManager.test.js",
+    "test:cellformat": "node --test src/components/spreadsheet/cellFormat.test.js"
   },
   "dependencies": {
     "docx": "^9.15.4",

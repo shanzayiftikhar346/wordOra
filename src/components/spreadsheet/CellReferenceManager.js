@@ -10,9 +10,14 @@ import {
   insertLines as insertLinesOp,
   deleteLines as deleteLinesOp,
   sortBlock as sortBlockOp,
-  changeLineSizes
+  changeLineSizes,
+  moveKeys,
+  reorderKeys
 } from './sheetOps.js';
+import { formatDisplay, mergeFormat, isPlain, MAX_FORMAT_CELLS } from './cellFormat.js';
 
+export const SHEET_ATTRIBUTE = 'data-wo-sheet';
+const MAX_CELL_TEXT = 5000; // longest text in one cell
 export const MAX_ROWS = 200;
 export const MAX_COLS = 52;
 export const DEFAULT_COL_WIDTH = 96;
@@ -64,7 +69,8 @@ export function createSheet(rows, cols, name = '') {
     cols: clamp(parseInt(cols, 10) || 1, 1, MAX_COLS),
     cells: {}, // { "C1": "19", "D1": "=C1*2" }  (raw input)
     colWidths: {}, // { colIndex: px }
-    rowHeights: {} // { rowIndex: px }
+    rowHeights: {}, // { rowIndex: px }
+    formats: {} // { "B2": { b: true, numFmt: "currency" } }, see cellFormat.js
   };
 }
 
@@ -77,6 +83,27 @@ function normalize(s) {
   out.cells = out.cells && typeof out.cells === 'object' ? out.cells : {};
   out.colWidths = out.colWidths || {};
   out.rowHeights = out.rowHeights || {};
+
+  // A sheet can come from a saved document, which anyone could have edited by hand. Keep only
+  // what makes sense: real addresses inside the sheet, text or numbers in cells, valid formats.
+  const cells = {};
+  for (const [addr, raw] of Object.entries(out.cells)) {
+    const at = parseAddress(addr);
+    if (!at || at.row >= out.rows || at.col >= out.cols) continue;
+    if (typeof raw === 'number' && Number.isFinite(raw)) cells[addr] = String(raw);
+    else if (typeof raw === 'string') cells[addr] = raw.slice(0, MAX_CELL_TEXT);
+  }
+  out.cells = cells;
+
+  const formats = {};
+  const given = out.formats && typeof out.formats === 'object' ? out.formats : {};
+  for (const [addr, fmt] of Object.entries(given)) {
+    const at = parseAddress(addr);
+    if (!at || at.row >= out.rows || at.col >= out.cols || !fmt || typeof fmt !== 'object') continue;
+    const clean = mergeFormat(null, fmt);
+    if (clean) formats[addr] = clean;
+  }
+  out.formats = formats;
   return out;
 }
 
@@ -100,7 +127,10 @@ function calculatorFor(sheet) {
 
 // Text shown in a cell / in a #reference
 export function displayValue(sheet, addr) {
-  return calculatorFor(sheet).display(addr);
+  const calc = calculatorFor(sheet);
+  const shown = calc.display(addr);
+  const fmt = sheet.formats && sheet.formats[String(addr).toUpperCase()];
+  return fmt && fmt.numFmt ? formatDisplay(calc.value(addr), shown, fmt) : shown;
 }
 
 /* ---------------- manager ---------------- */
@@ -215,6 +245,7 @@ class CellReferenceManager {
 
     sheet[key] = next[key];
     sheet.cells = next.cells;
+    sheet.formats = moveKeys(sheet.formats, axis, index, delta);
     sheet[sizes] = changeLineSizes(sheet[sizes], index, delta);
     this.changed();
     return delta;
@@ -260,8 +291,72 @@ class CellReferenceManager {
     });
 
     s.cells = result.cells;
+    s.formats = reorderKeys(s.formats, block, result.order);
     s.rowHeights = heights;
     this.changed();
+  }
+
+  // Changes how cells in range { r1, r2, c1, c2 } look. `changes` is an object such as
+  // { b: true, color: "#ff0000", numFmt: "percent" }; null / false removes a property.
+  formatRange(id, range, changes) {
+    const s = this.sheets.get(id);
+    if (!s) return;
+    const count = (range.r2 - range.r1 + 1) * (range.c2 - range.c1 + 1);
+    if (count > MAX_FORMAT_CELLS) {
+      throw new Error(`Select fewer cells to format (up to ${MAX_FORMAT_CELLS.toLocaleString('en-US')} at a time).`);
+    }
+
+    const formats = { ...s.formats };
+    for (let r = range.r1; r <= range.r2; r++) {
+      for (let c = range.c1; c <= range.c2; c++) {
+        const addr = toAddress(r, c);
+        const next = mergeFormat(formats[addr], changes);
+        if (next) formats[addr] = next;
+        else delete formats[addr];
+      }
+    }
+    s.formats = formats;
+    this.changed();
+  }
+
+  clearFormats(id, range) {
+    const s = this.sheets.get(id);
+    if (!s) return;
+    const formats = { ...s.formats };
+    for (let r = range.r1; r <= range.r2; r++) {
+      for (let c = range.c1; c <= range.c2; c++) delete formats[toAddress(r, c)];
+    }
+    s.formats = formats;
+    this.changed();
+  }
+
+  getFormat(id, addr) {
+    const s = this.sheets.get(id);
+    const fmt = s && s.formats[String(addr).toUpperCase()];
+    return isPlain(fmt) ? null : fmt;
+  }
+
+  // The data of every sheet in the editor is written into its element before the document is
+  // saved. This is what lets a spreadsheet (cells, formulas, formats) come back when the
+  // document is opened again: the saved HTML carries it as data-wo-sheet.
+  syncDom(root) {
+    if (!root) return;
+    for (const node of root.querySelectorAll('.wo-sheet')) {
+      const sheet = this.sheets.get(node.dataset.sheetId);
+      if (sheet) node.setAttribute(SHEET_ATTRIBUTE, JSON.stringify(sheet));
+    }
+  }
+
+  // Reads the sheet back from an element of a saved document. null if there is none or it is not valid.
+  readDom(node) {
+    const text = node && node.getAttribute && node.getAttribute(SHEET_ATTRIBUTE);
+    if (!text) return null;
+    try {
+      const value = JSON.parse(text);
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+    } catch {
+      return null;
+    }
   }
 
   rename(id, name) {

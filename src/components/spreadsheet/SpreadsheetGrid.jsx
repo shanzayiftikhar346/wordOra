@@ -8,11 +8,12 @@ import manager, {
   DEFAULT_COL_WIDTH,
   DEFAULT_ROW_HEIGHT
 } from './CellReferenceManager';
+import { formatStyle } from './cellFormat';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
 const Cell = memo(function Cell({
-  r, c, text, selected, active, inRange, editing, draft, onDraft, onEditKey, onEditBlur
+  r, c, text, fmt, selected, active, inRange, editing, draft, onDraft, onEditKey, onEditBlur
 }) {
   const inputRef = useRef(null);
 
@@ -32,7 +33,12 @@ const Cell = memo(function Cell({
     (active ? ' active' : '');
 
   return (
-    <td className={cls} data-r={r} data-c={c}>
+    <td
+      className={cls}
+      data-r={r}
+      data-c={c}
+      style={fmt && fmt.bg ? { '--cell-bg': fmt.bg } : undefined}
+    >
       {editing ? (
         <input
           ref={inputRef}
@@ -44,7 +50,7 @@ const Cell = memo(function Cell({
           onBlur={onEditBlur}
         />
       ) : (
-        <div className="wo-cell-text">{text}</div>
+        <div className="wo-cell-text" style={formatStyle(fmt)}>{text}</div>
       )}
     </td>
   );
@@ -339,6 +345,7 @@ const onEditKey = (e) => {
                     r={r}
                     c={c}
                     text={displayValue(sheet, toAddress(r, c))}
+                    fmt={sheet.formats[toAddress(r, c)]}
                     active={active}
                     selected={active}
                     inRange={r >= r1 && r <= r2 && c >= c1 && c <= c2 && !active}

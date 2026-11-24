@@ -49,6 +49,7 @@ import { getSession, logoutUser } from '../../services/authService';
 import { documentStore } from '../../services/documentStore';
 
 import { cleanQuillHtml } from '../../utils/quillHtml';
+import manager from '../../components/spreadsheet/CellReferenceManager';
 import { templates } from '../Dashboard/data/templates';
 
 import {
@@ -365,7 +366,7 @@ function Editor() {
 
   const getContent = () => (
     quill
-      ? cleanQuillHtml(quill.root.innerHTML)
+      ? (manager.syncDom(quill.root), cleanQuillHtml(quill.root.innerHTML))
       : ''
   );
 

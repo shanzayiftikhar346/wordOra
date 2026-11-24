@@ -48,7 +48,9 @@ class SpreadsheetBlot extends BlockEmbed {
   }
 
   static value(node) {
-    return manager.snapshot(node.dataset.sheetId);
+    // A sheet that is open in the editor, or - when a saved document is opened - the
+    // sheet stored in the HTML itself
+    return manager.snapshot(node.dataset.sheetId) || manager.readDom(node);
   }
 
   detach() {

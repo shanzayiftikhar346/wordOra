@@ -10,6 +10,7 @@ import sanitizeHtml from 'sanitize-html';
 //   - inline styles such as color, background-color, font-size, line-height
 //   - data-list="bullet | ordered | checked | unchecked" on list items
 //   - the WordOra page break (class wo-page-break + data-wo-page-break)
+//   - the data of a spreadsheet (data-wo-sheet on a div with class wo-sheet)
 // ---------------------------------------------------------------------------
 
 const ALLOWED_TAGS = [
@@ -34,6 +35,7 @@ const ALLOWED_ATTRIBUTES = {
     'class', 'style', 'dir', 'lang', 'title', 'aria-label', 'role',
     'contenteditable', 'spellcheck',
     'data-list', 'data-checked', 'data-wo-page-break',
+    'data-wo-sheet', // the data of a spreadsheet inside a document (cells, formulas, formats)
   ],
   a: ['href', 'name', 'target', 'rel'],
   img: ['src', 'alt', 'title', 'width', 'height'],

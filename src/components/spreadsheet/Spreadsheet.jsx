@@ -5,6 +5,7 @@ import manager, { toAddress, colToName } from './CellReferenceManager';
 import FormulaBar from './FormulaBar';
 import SpreadsheetGrid from './SpreadsheetGrid';
 import SheetContextMenu from './SheetContextMenu';
+import SheetFormatBar from './SheetFormatBar';
 import { notify } from '../../utils/notify';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -127,6 +128,14 @@ function Spreadsheet({ sheetId }) {
     });
   };
 
+  // Formatting goes to every selected cell
+  const applyFormat = (changes) => {
+    run(() => manager.formatRange(sheetId, { r1, r2, c1, c2 }, changes));
+  };
+  const clearFormat = () => {
+    run(() => manager.clearFormats(sheetId, { r1, r2, c1, c2 }));
+  };
+
   const menuItems = [
     { label: `Insert ${plural(rowCount, 'row')} above`, onClick: () => insert('row', r1, rowCount, true) },
     { label: `Insert ${plural(rowCount, 'row')} below`, onClick: () => insert('row', r2 + 1, rowCount, false) },
@@ -175,6 +184,12 @@ function Spreadsheet({ sheetId }) {
           Rows &amp; columns ▾
         </button>
       </div>
+
+      <SheetFormatBar
+        fmt={manager.getFormat(sheetId, address)}
+        onChange={applyFormat}
+        onClear={clearFormat}
+      />
 
       <FormulaBar
         address={address}
