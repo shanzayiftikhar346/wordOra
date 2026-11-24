@@ -58,7 +58,7 @@ const Cell = memo(function Cell({
 
 function SpreadsheetGrid({
   sheet, sel, anchor, setSel, setAnchor,
-  draft, editingInCell, setDraft, startEdit, commit, cancel, containerRef, onMenu
+  draft, editingInCell, setDraft, startEdit, commit, cancel, containerRef, onMenu, hiddenRows
 }) {
   const dragging = useRef(false);
 
@@ -145,9 +145,20 @@ function SpreadsheetGrid({
   const onKeyDown = (e) => {
     if (e.target !== e.currentTarget) return;
     const mod = e.ctrlKey || e.metaKey;
+    // filtered (hidden) rows are skipped when moving up and down
+    const nextRow = (from, dr) => {
+      if (dr === 0) return from;
+      let r = from;
+      for (;;) {
+        r += dr;
+        if (r < 0 || r >= sheet.rows) return from;
+        if (!hiddenRows.has(r)) return r;
+      }
+    };
+
     const move = (dr, dc, extend) => {
       select(
-        clamp(sel.r + dr, 0, sheet.rows - 1),
+        nextRow(sel.r, dr),
         clamp(sel.c + dc, 0, sheet.cols - 1),
         extend
       );
@@ -176,13 +187,18 @@ function SpreadsheetGrid({
 
   const clearRange = () => {
     const entries = [];
-    for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) entries.push([toAddress(r, c), '']);
+    // rows hidden by a filter are left alone
+    for (let r = r1; r <= r2; r++) {
+      if (hiddenRows.has(r)) continue;
+      for (let c = c1; c <= c2; c++) entries.push([toAddress(r, c), '']);
+    }
     manager.setCells(sheet.id, entries);
   };
 
   const rangeToText = () => {
     const rows = [];
     for (let r = r1; r <= r2; r++) {
+      if (hiddenRows.has(r)) continue; // only the visible rows are copied
       const row = [];
       for (let c = c1; c <= c2; c++) row.push(sheet.cells[toAddress(r, c)] ?? '');
       rows.push(row.join('\t'));
@@ -281,7 +297,7 @@ const onEditKey = (e) => {
   const cols = [];
   for (let c = 0; c < sheet.cols; c++) cols.push(c);
   const rows = [];
-  for (let r = 0; r < sheet.rows; r++) rows.push(r);
+  for (let r = 0; r < sheet.rows; r++) if (!hiddenRows.has(r)) rows.push(r);
 
   return (
     <div
@@ -313,7 +329,7 @@ const onEditKey = (e) => {
             {cols.map((c) => (
               <th
                 key={c}
-                className={'wo-colhead' + (c >= c1 && c <= c2 ? ' hl' : '')}
+                className={'wo-colhead' + (c >= c1 && c <= c2 ? ' hl' : '') + (sheet.filter && sheet.filter.col === c ? ' filtered' : '')}
                 data-head="col"
                 data-index={c}
                 onMouseDown={(e) => e.button === 0 && selectLine('col', c, e.shiftKey)}

@@ -361,3 +361,42 @@
   .wo-fmt-color { flex: 0 0 auto; min-width: 40px; height: 40px; }
   .wo-sheet-actions { min-height: 36px; }
 }
+
+/* Filter panel */
+.wo-filter-panel {
+  position: fixed;
+  z-index: 9000;
+  width: min(280px, calc(100vw - 16px));
+  padding: 10px;
+  border: 1px solid #c9d3ea;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(20, 30, 60, 0.22);
+  font-size: 13px;
+  color: #1f2a44;
+}
+
+.wo-filter-title { font-weight: 600; margin-bottom: 8px; }
+.wo-filter-search { width: 100%; box-sizing: border-box; height: 32px; padding: 0 8px; border: 1px solid #c9d3ea; border-radius: 6px; font: inherit; }
+.wo-filter-links { display: flex; gap: 12px; margin: 8px 0 4px; }
+.wo-filter-links button { padding: 0; border: 0; background: none; color: #0646b5; font: inherit; cursor: pointer; text-decoration: underline; }
+.wo-filter-list { max-height: 220px; overflow-y: auto; border: 1px solid #e3e8f2; border-radius: 6px; }
+.wo-filter-row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px; cursor: pointer; }
+.wo-filter-row:hover { background: #eef3ff; }
+.wo-filter-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wo-filter-count { color: #7a8398; font-size: 12px; }
+.wo-filter-none { margin: 8px; color: #7a8398; }
+.wo-filter-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.wo-filter-secondary, .wo-filter-primary { min-height: 34px; padding: 0 14px; border-radius: 6px; font: inherit; cursor: pointer; }
+.wo-filter-secondary { border: 1px solid #c9d3ea; background: #fff; color: #1f2a44; }
+.wo-filter-primary { border: 1px solid #0646b5; background: #0646b5; color: #fff; }
+.wo-filter-primary:disabled { opacity: 0.5; cursor: default; }
+.wo-filter-panel button:focus-visible, .wo-filter-panel input:focus-visible { outline: 2px solid #0646b5; outline-offset: 1px; }
+
+/* a filtered sheet: the column header of the filter gets a marker */
+.wo-colhead.filtered::after { content: ' ▾'; color: #0646b5; }
+
+@media (max-width: 768px) {
+  .wo-filter-row { min-height: 40px; }
+  .wo-filter-secondary, .wo-filter-primary { min-height: 40px; }
+}

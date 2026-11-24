@@ -12,7 +12,8 @@ import {
   sortBlock as sortBlockOp,
   changeLineSizes,
   moveKeys,
-  reorderKeys
+  reorderKeys,
+  rowsHiddenByFilter
 } from './sheetOps.js';
 import { formatDisplay, mergeFormat, isPlain, MAX_FORMAT_CELLS } from './cellFormat.js';
 
@@ -70,7 +71,8 @@ export function createSheet(rows, cols, name = '') {
     cells: {}, // { "C1": "19", "D1": "=C1*2" }  (raw input)
     colWidths: {}, // { colIndex: px }
     rowHeights: {}, // { rowIndex: px }
-    formats: {} // { "B2": { b: true, numFmt: "currency" } }, see cellFormat.js
+    formats: {}, // { "B2": { b: true, numFmt: "currency" } }, see cellFormat.js
+    filter: null // { col, top, bottom, allowed: [text], hidden: [row] } while rows are filtered
   };
 }
 
@@ -104,6 +106,21 @@ function normalize(s) {
     if (clean) formats[addr] = clean;
   }
   out.formats = formats;
+
+  // the filter: kept only if it is complete and inside the sheet
+  const f = out.filter;
+  out.filter = null;
+  const isRow = (n) => Number.isInteger(n) && n >= 0 && n < out.rows;
+  if (f && typeof f === 'object' && Number.isInteger(f.col) && f.col >= 0 && f.col < out.cols &&
+      isRow(f.top) && isRow(f.bottom) && f.top <= f.bottom && Array.isArray(f.allowed) && Array.isArray(f.hidden)) {
+    out.filter = {
+      col: f.col,
+      top: f.top,
+      bottom: f.bottom,
+      allowed: f.allowed.filter((v) => typeof v === 'string').slice(0, 500).map((v) => v.slice(0, 200)),
+      hidden: [...new Set(f.hidden.filter((r) => isRow(r) && r >= f.top && r <= f.bottom))]
+    };
+  }
   return out;
 }
 
@@ -246,6 +263,7 @@ class CellReferenceManager {
     sheet[key] = next[key];
     sheet.cells = next.cells;
     sheet.formats = moveKeys(sheet.formats, axis, index, delta);
+    sheet.filter = null; // rows moved: the old filter no longer fits
     sheet[sizes] = changeLineSizes(sheet[sizes], index, delta);
     this.changed();
     return delta;
@@ -292,7 +310,49 @@ class CellReferenceManager {
 
     s.cells = result.cells;
     s.formats = reorderKeys(s.formats, block, result.order);
+    s.filter = null;
     s.rowHeights = heights;
+    this.changed();
+  }
+
+  // Hides the rows top..bottom whose value in column `col` is not in `allowed` (an array of the
+  // texts shown in the cells). Nothing is deleted. The hidden rows are worked out now and kept
+  // until the filter is changed or cleared, so editing a cell never makes its row vanish.
+  setFilter(id, { col, top, bottom, allowed }) {
+    const s = this.sheets.get(id);
+    if (!s) return;
+    if (!(col >= 0 && col < s.cols && top >= 0 && bottom < s.rows && top <= bottom)) {
+      throw new Error('The filter range is outside the sheet.');
+    }
+    const hidden = rowsHiddenByFilter(s, col, top, bottom, new Set(allowed));
+    s.filter = { col, top, bottom, allowed: [...allowed], hidden };
+    this.changed();
+  }
+
+  clearFilter(id) {
+    const s = this.sheets.get(id);
+    if (s && s.filter) {
+      s.filter = null;
+      this.changed();
+    }
+  }
+
+  hiddenRows(id) {
+    const s = this.sheets.get(id);
+    return new Set(s && s.filter ? s.filter.hidden : []);
+  }
+
+  // Replaces everything in the sheet with imported data (rows and columns never shrink).
+  replaceContents(id, { rows, cols, cells }) {
+    const s = this.sheets.get(id);
+    if (!s) return;
+    s.rows = clamp(Math.max(s.rows, rows), 1, MAX_ROWS);
+    s.cols = clamp(Math.max(s.cols, cols), 1, MAX_COLS);
+    s.cells = cells;
+    s.formats = {};
+    s.filter = null;
+    s.rowHeights = {};
+    s.colWidths = {};
     this.changed();
   }
 

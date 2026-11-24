@@ -208,3 +208,71 @@ test('readDom: nothing saved, damaged data or the wrong kind of data gives null'
   assert.equal(manager.readDom(node('"text"')), null);
   assert.equal(manager.readDom(null), null);
 });
+
+/* ---------------- filter, import ---------------- */
+
+test('filter hides rows without deleting them, and stays until changed', () => {
+  const s = newSheet({ A1: 'Fruit', A2: 'apple', A3: 'pear', A4: 'apple', B2: '1', B3: '2', B4: '3' });
+  manager.setFilter(s.id, { col: 0, top: 1, bottom: 3, allowed: ['apple'] });
+  assert.deepEqual([...manager.hiddenRows(s.id)], [2]);
+  assert.equal(s.live().cells.A3, 'pear'); // still there
+
+  manager.setCell(s.id, 'A4', 'plum'); // editing a visible row does not hide it at once
+  assert.deepEqual([...manager.hiddenRows(s.id)], [2]);
+
+  manager.setFilter(s.id, { col: 0, top: 1, bottom: 3, allowed: ['apple', 'pear', 'plum'] });
+  assert.deepEqual([...manager.hiddenRows(s.id)], []);
+  manager.setFilter(s.id, { col: 0, top: 1, bottom: 3, allowed: ['pear'] });
+  manager.clearFilter(s.id);
+  assert.equal(s.live().filter, null);
+  assert.deepEqual([...manager.hiddenRows(s.id)], []);
+});
+
+test('filter outside the sheet is refused', () => {
+  const s = newSheet({ A1: 'x' });
+  assert.throws(() => manager.setFilter(s.id, { col: 9, top: 0, bottom: 1, allowed: [] }), /outside/);
+  assert.throws(() => manager.setFilter(s.id, { col: 0, top: 5, bottom: 2, allowed: [] }), /outside/);
+});
+
+test('inserting, deleting rows or sorting clears the filter', () => {
+  const s = newSheet({ A1: 'h', A2: 'a', A3: 'b' });
+  manager.setFilter(s.id, { col: 0, top: 1, bottom: 2, allowed: ['a'] });
+  manager.insertLines(s.id, 'row', 0, 1);
+  assert.equal(s.live().filter, null);
+
+  manager.setFilter(s.id, { col: 0, top: 2, bottom: 3, allowed: ['a'] });
+  manager.sortBlock(s.id, { top: 1, bottom: 3, left: 0, right: 0 }, 0, true);
+  assert.equal(s.live().filter, null);
+});
+
+test('a filter survives save and reopen, and a damaged filter is dropped', () => {
+  const s = newSheet({ A1: 'h', A2: 'a', A3: 'b' });
+  manager.setFilter(s.id, { col: 0, top: 1, bottom: 2, allowed: ['a'] });
+  const reopened = manager.claim(JSON.parse(JSON.stringify(manager.snapshot(s.id))), { isConnected: true });
+  assert.deepEqual(reopened.filter, { col: 0, top: 1, bottom: 2, allowed: ['a'], hidden: [2] });
+
+  const bad = (filter) => manager.claim({ id: 'f' + n++, rows: 5, cols: 5, cells: {}, filter }, { isConnected: true }).filter;
+  assert.equal(bad({ col: 99, top: 0, bottom: 1, allowed: [], hidden: [] }), null);
+  assert.equal(bad({ col: 0, top: 3, bottom: 1, allowed: [], hidden: [] }), null);
+  assert.equal(bad('x'), null);
+  assert.equal(bad({ col: 0, top: 0, bottom: 1, allowed: 'a', hidden: [] }), null);
+  assert.deepEqual(bad({ col: 0, top: 1, bottom: 2, allowed: ['a', 5], hidden: [1, 7, 'x', 1] }).hidden, [1]);
+});
+
+test('import replaces the contents; the sheet never gets smaller; formats and filter are reset', () => {
+  const s = newSheet({ A1: 'old' }, 10, 5);
+  manager.formatRange(s.id, range(0, 0, 0, 0), { b: true });
+  manager.setRowHeight(s.id, 0, 90);
+  manager.setFilter(s.id, { col: 0, top: 0, bottom: 1, allowed: [] });
+  manager.replaceContents(s.id, { rows: 3, cols: 2, cells: { A1: 'x', B2: '=1+1' } });
+  const sheet = s.live();
+  assert.equal(sheet.rows, 10);
+  assert.equal(sheet.cols, 5);
+  assert.deepEqual(sheet.cells, { A1: 'x', B2: '=1+1' });
+  assert.deepEqual(sheet.formats, {});
+  assert.equal(sheet.filter, null);
+  assert.deepEqual(sheet.rowHeights, {});
+  manager.replaceContents(s.id, { rows: 300, cols: 100, cells: {} }); // bigger than allowed: capped
+  assert.equal(s.live().rows, 200);
+  assert.equal(s.live().cols, 52);
+});

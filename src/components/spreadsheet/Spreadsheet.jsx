@@ -1,11 +1,14 @@
 // Spreadsheet.jsx — one embedded worksheet: name bar + formula bar + grid.
 // Mounted by the Quill "spreadsheet" blot. State that must be saved lives in `manager`.
 import { useRef, useState, useSyncExternalStore } from 'react';
-import manager, { toAddress, colToName } from './CellReferenceManager';
+import manager, { toAddress, colToName, MAX_ROWS, MAX_COLS } from './CellReferenceManager';
 import FormulaBar from './FormulaBar';
 import SpreadsheetGrid from './SpreadsheetGrid';
 import SheetContextMenu from './SheetContextMenu';
 import SheetFormatBar from './SheetFormatBar';
+import SheetFilterPanel from './SheetFilterPanel';
+import { filterValues, toCsv, csvToSheet } from './sheetOps';
+import { saveTextFile } from '../../utils/saveTextFile';
 import { notify } from '../../utils/notify';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -21,7 +24,9 @@ function Spreadsheet({ sheetId }) {
   const [draft, setDraft] = useState(null); // null = not editing
   const [source, setSource] = useState('cell'); // where editing started: 'cell' | 'bar'
   const gridRef = useRef(null);
-  const [menu, setMenu] = useState(null); // { x, y } while the row / column menu is open
+  const [menu, setMenu] = useState(null); // { x, y, kind } while a menu is open: kind "rows" (default) or "data"
+  const [panel, setPanel] = useState(null); // the filter panel, while it is open
+  const fileInput = useRef(null);
 
   if (!sheet) return null;
 
@@ -68,8 +73,11 @@ function Spreadsheet({ sheetId }) {
   const run = (change) => {
     setMenu(null);
     if (draft !== null) commit(null);
+    const hadFilter = Boolean(manager.sheets.get(sheetId) && manager.sheets.get(sheetId).filter);
     try {
       change();
+      const now = manager.sheets.get(sheetId);
+      if (hadFilter && now && !now.filter) notify('The filter was cleared because rows changed.', 'info');
     } catch (error) {
       notify((error && error.message) || 'Could not change the spreadsheet.');
     }
@@ -136,6 +144,99 @@ function Spreadsheet({ sheetId }) {
     run(() => manager.clearFormats(sheetId, { r1, r2, c1, c2 }));
   };
 
+  /* ---- filter, CSV import and export (the "Data" menu) ---- */
+  const used = manager.usedExtent(sheetId);
+
+  const openFilter = (anchorPoint) => {
+    const single = r1 === r2;
+    const top = single ? 1 : r1; // a single selected row: row 1 stays out as the header
+    const bottom = single ? used.row : r2;
+    if (bottom < top) {
+      notify('There is nothing to filter. Type some data first, or select the rows to filter.');
+      return;
+    }
+    const values = filterValues(sheet, sel.c, top, bottom);
+    const f = sheet.filter;
+    const same = f && f.col === sel.c && f.top === top && f.bottom === bottom;
+    setMenu(null);
+    setPanel({
+      ...anchorPoint, col: sel.c, top, bottom, values,
+      allowed: same ? f.allowed : values.map((v) => v.value),
+    });
+  };
+
+  const applyFilter = (allowed) => {
+    const p = panel;
+    setPanel(null);
+    try {
+      manager.setFilter(sheetId, { col: p.col, top: p.top, bottom: p.bottom, allowed });
+    } catch (error) {
+      notify((error && error.message) || 'Could not filter the rows.');
+    }
+    focusGrid();
+  };
+
+  const clearFilterNow = () => {
+    setPanel(null);
+    manager.clearFilter(sheetId);
+    focusGrid();
+  };
+
+  const fileBase = (sheet.name || 'spreadsheet').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'spreadsheet';
+
+  const exportCsv = (mode) => {
+    setMenu(null);
+    if (used.row < 0) {
+      notify('There is nothing to export yet.');
+      focusGrid();
+      return;
+    }
+    // a leading BOM makes Excel read accented letters correctly
+    saveTextFile(`${fileBase}${mode === 'formulas' ? ' (formulas)' : ''}.csv`, '\uFEFF' + toCsv(sheet, { mode }), 'text/csv');
+    focusGrid();
+  };
+
+  const chooseImport = () => {
+    setMenu(null);
+    if (fileInput.current) fileInput.current.click();
+  };
+
+  const importCsv = async (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = ''; // the same file can be chosen again later
+    if (!file) return;
+
+    if (!/\.(csv|tsv|txt)$/i.test(file.name) && !/^text\//.test(file.type)) {
+      notify('Choose a .csv, .tsv or .txt file.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      notify('That file is larger than 2 MB.');
+      return;
+    }
+    if (used.row >= 0 && !window.confirm('Replace everything in this spreadsheet with the contents of the file?')) return;
+
+    try {
+      const imported = csvToSheet(await file.text(), { rows: MAX_ROWS, cols: MAX_COLS });
+      manager.replaceContents(sheetId, imported);
+      setSel({ r: 0, c: 0 });
+      setAnchor({ r: 0, c: 0 });
+      notify(`Imported ${imported.rows} rows and ${imported.cols} columns from ${file.name}.`, 'success');
+    } catch (error) {
+      notify((error && error.message) || 'Could not read that file.');
+    }
+    focusGrid();
+  };
+
+  const dataItems = [
+    { label: `Filter by column ${colToName(sel.c)}…`, onClick: () => openFilter({ x: menu.x, y: menu.y }) },
+    { label: 'Clear filter', disabled: !sheet.filter, onClick: clearFilterNow },
+    { divider: true },
+    { label: 'Import CSV file…', onClick: chooseImport },
+    { label: 'Export as CSV (values)', onClick: () => exportCsv('values') },
+    { label: 'Export as CSV (formulas)', onClick: () => exportCsv('formulas') },
+  ];
+
   const menuItems = [
     { label: `Insert ${plural(rowCount, 'row')} above`, onClick: () => insert('row', r1, rowCount, true) },
     { label: `Insert ${plural(rowCount, 'row')} below`, onClick: () => insert('row', r2 + 1, rowCount, false) },
@@ -183,6 +284,25 @@ function Spreadsheet({ sheetId }) {
         >
           Rows &amp; columns ▾
         </button>
+        <button
+          type="button"
+          className="wo-sheet-actions"
+          title="Filter rows, import or export a CSV file"
+          aria-haspopup="menu"
+          onClick={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            setMenu({ x: box.left, y: box.bottom + 4, kind: 'data' });
+          }}
+        >
+          Data ▾
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".csv,.tsv,.txt,text/csv,text/plain"
+          hidden
+          onChange={importCsv}
+        />
       </div>
 
       <SheetFormatBar
@@ -230,9 +350,34 @@ function Spreadsheet({ sheetId }) {
         cancel={cancel}
         containerRef={gridRef}
         onMenu={setMenu}
+        hiddenRows={manager.hiddenRows(sheetId)}
       />
 
-      {menu && <SheetContextMenu x={menu.x} y={menu.y} items={menuItems} onClose={closeMenu} />}
+      {menu && (
+        <SheetContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menu.kind === 'data' ? dataItems : menuItems}
+          onClose={closeMenu}
+        />
+      )}
+
+      {panel && (
+        <SheetFilterPanel
+          x={panel.x}
+          y={panel.y}
+          columnName={colToName(panel.col)}
+          values={panel.values}
+          allowed={panel.allowed}
+          hasFilter={Boolean(sheet.filter)}
+          onApply={applyFilter}
+          onClearFilter={clearFilterNow}
+          onClose={() => {
+            setPanel(null);
+            focusGrid();
+          }}
+        />
+      )}
     </div>
   );
 }
