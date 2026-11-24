@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { Search, Upload } from 'lucide-react';
 import { documentStore } from '../../../../services/documentStore';
 import { sanitizeHtml } from '../../../../utils/sanitizeHtml';
 import { DocRow } from '../parts';
+import { useDocumentList } from '../useDocumentList';
 
 const SUPPORTED = ['txt', 'html', 'htm'];
 const MAX_SIZE = 2 * 1024 * 1024;
@@ -21,28 +22,11 @@ function OpenSection({ leaveTo }) {
   const [error, setError] = useState('');
   const fileInput = useRef(null);
 
-  const [allDocs, setAllDocs] = useState(null); // null = still loading
-  const [loadError, setLoadError] = useState('');
+  const { docs: allDocs, status, error: loadError, reload, source } = useDocumentList();
 
-  useEffect(() => {
-    let cancelled = false;
-
-    documentStore
-      .list()
-      .then((list) => {
-        if (!cancelled) setAllDocs(list);
-      })
-      .catch((err) => {
-        if (!cancelled) setLoadError(err.message || 'Could not load your documents.');
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const docs = (allDocs || [])
-    .filter((d) => !d.trashed && d.title.toLowerCase().includes(query.trim().toLowerCase()))
+  const needle = query.trim().toLowerCase();
+  const docs = allDocs
+    .filter((d) => !d.trashed && d.title.toLowerCase().includes(needle))
     .sort((a, b) => new Date(b.modifiedAt) - new Date(a.modifiedAt));
 
   const open = (id) => leaveTo(() => `/editor/${id}`);
@@ -102,7 +86,7 @@ function OpenSection({ leaveTo }) {
         </div>
 
         <button className="fb-button" onClick={() => fileInput.current.click()}>
-          <Upload size={16} /> Upload a file
+          <Upload size={16} /> Import from computer
         </button>
         <input
           ref={fileInput}
@@ -113,24 +97,37 @@ function OpenSection({ leaveTo }) {
         />
       </div>
 
-      <p className="fb-muted">Supported uploads: .txt and .html (up to 2 MB).</p>
+      <p className="fb-muted">
+        {source === 'local'
+          ? 'These documents are stored in this browser only. Sign in to keep them in your account.'
+          : 'These are the documents in your WordOra account.'}{' '}
+        Importing a file (.txt or .html, up to 2 MB) makes a new WordOra document; your original file is not changed.
+      </p>
       {error && (
         <p className="fb-error" role="alert">
           {error}
         </p>
       )}
 
-      <div className="fb-list">
+      {status === 'error' && (
+        <div className="fb-banner error" role="alert">
+          <span>{loadError}</span>
+          <button className="fb-button" onClick={reload}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      <div className="fb-list" aria-busy={status === 'loading'}>
         {docs.map((doc) => (
           <DocRow key={doc.id} doc={doc} onOpen={open} />
         ))}
-        {docs.length === 0 && (
+        {docs.length === 0 && status === 'loading' && (
+          <p className="fb-empty" role="status">Loading your documents…</p>
+        )}
+        {docs.length === 0 && status === 'ready' && (
           <p className="fb-empty">
-            {allDocs === null
-              ? loadError || 'Loading your documents…'
-              : query
-                ? 'No documents match your search.'
-                : 'You have no documents yet.'}
+            {query ? 'No documents match your search.' : 'You have no documents yet.'}
           </p>
         )}
       </div>

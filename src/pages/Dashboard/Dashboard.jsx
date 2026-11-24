@@ -32,6 +32,7 @@ function Dashboard() {
     docs,
     loading,
     error,
+    loadError,
     clearError,
     reload,
     createDocument,
@@ -180,6 +181,16 @@ function Dashboard() {
 
   if (loading) {
     content = <p className="dash-empty">Loading your documents…</p>;
+  } else if (loadError && docs.length === 0) {
+    // The list could not be loaded: that is not the same as having no documents
+    content = (
+      <div className="dash-empty" role="alert">
+        <p>{loadError}</p>
+        <button type="button" className="dash-retry" onClick={reload}>
+          Try again
+        </button>
+      </div>
+    );
   }
 
   return (

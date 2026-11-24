@@ -14,6 +14,7 @@ import { apiRequest } from './apiClient';
 import { getSession } from './sessionStore';
 import {
   loadDocs,
+  inspectDocs,
   saveDocs,
   listDocs,
   getDoc,
@@ -80,8 +81,17 @@ const localAdapter = {
   capabilities: { history: false, share: false, import: false },
 
   async list() {
-    const stored = loadDocs();
-    if (stored) return stored;
+    const found = inspectDocs();
+
+    if (found.state === 'ok') return found.docs;
+
+    // Sample documents are only added on the very first visit. If something is saved
+    // but cannot be read, it is left untouched and the problem is reported instead.
+    if (found.state === 'unreadable') {
+      throw new Error(
+        'The documents saved in this browser could not be read. They have not been changed or deleted.'
+      );
+    }
 
     const seeded = seedDocs();
     saveDocs(seeded);

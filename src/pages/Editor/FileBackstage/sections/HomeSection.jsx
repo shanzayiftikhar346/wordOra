@@ -1,31 +1,17 @@
 import { notify } from '../../../../utils/notify';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { templates } from '../../../Dashboard/data/templates';
 import { documentStore } from '../../../../services/documentStore';
 import { TemplateCard, DocRow } from '../parts';
+import { useDocumentList } from '../useDocumentList';
 
 const HOME_IDS = ['blank', 'welcome', 'single-spaced', 'calendar', 'toc'];
 
 function HomeSection({ leaveTo, onMoreTemplates }) {
   const [tab, setTab] = useState('recent');
 
-  const [allDocs, setAllDocs] = useState([]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    documentStore
-      .list()
-      .then((list) => {
-        if (!cancelled) setAllDocs(list);
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { docs: allDocs, status, error: loadError, reload } = useDocumentList();
 
   const docs = allDocs.filter((d) => !d.trashed);
   const lastActive = (d) => Math.max(new Date(d.openedAt), new Date(d.modifiedAt));
@@ -87,7 +73,18 @@ function HomeSection({ leaveTo, onMoreTemplates }) {
         {shown.map((doc) => (
           <DocRow key={doc.id} doc={doc} onOpen={open} />
         ))}
-        {shown.length === 0 && (
+        {status === 'error' && (
+          <div className="fb-banner error" role="alert">
+            <span>{loadError}</span>
+            <button className="fb-button" onClick={reload}>
+              Retry
+            </button>
+          </div>
+        )}
+        {shown.length === 0 && status === 'loading' && (
+          <p className="fb-empty" role="status">Loading your documents…</p>
+        )}
+        {shown.length === 0 && status === 'ready' && (
           <p className="fb-empty">
             {tab === 'recent'
               ? 'No recent documents yet. Pick a template above to create one.'

@@ -981,3 +981,16 @@
     font-size: 17px;
   }
 }
+.dash-retry {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #0646b5;
+  border-radius: 8px;
+  background: #0646b5;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dash-retry:hover { background: #053a99; }
+.dash-retry:focus-visible { outline: 2px solid #0646b5; outline-offset: 2px; }

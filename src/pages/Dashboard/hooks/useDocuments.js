@@ -7,6 +7,8 @@ export function useDocuments() {
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Set only when the list itself could not be loaded (so it is not shown as "no documents")
+  const [loadError, setLoadError] = useState('');
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -22,9 +24,13 @@ export function useDocuments() {
       if (mounted.current) {
         setDocs(list);
         setError('');
+        setLoadError('');
       }
     } catch (err) {
-      if (mounted.current) setError(err.message || 'Could not load your documents.');
+      if (mounted.current) {
+        setError(err.message || 'Could not load your documents.');
+        setLoadError(err.message || 'Could not load your documents.');
+      }
     } finally {
       if (mounted.current) setLoading(false);
     }
@@ -38,7 +44,9 @@ export function useDocuments() {
         if (mounted.current) setDocs(list);
       })
       .catch((err) => {
-        if (mounted.current) setError(err.message || 'Could not load your documents.');
+        if (!mounted.current) return;
+        setError(err.message || 'Could not load your documents.');
+        setLoadError(err.message || 'Could not load your documents.');
       })
       .finally(() => {
         if (mounted.current) setLoading(false);
@@ -113,6 +121,7 @@ export function useDocuments() {
     docs,
     loading,
     error,
+    loadError,
     clearError,
     reload,
     createDocument,

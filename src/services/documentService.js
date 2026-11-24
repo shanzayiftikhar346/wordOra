@@ -1,12 +1,40 @@
 const KEY = 'wordora_docs_v1';
 
-export function loadDocs() {
+const BACKUP_KEY = 'wordora_docs_v1_unreadable_backup';
+
+// What is stored in this browser:
+//   { state: 'missing' }              nothing saved yet (first visit)
+//   { state: 'ok', docs: [...] }      the saved documents
+//   { state: 'unreadable' }           something is saved but cannot be read
+// An unreadable value is copied to a backup key before anything can overwrite it.
+export function inspectDocs() {
+  let raw;
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? JSON.parse(raw) : null;
+    raw = localStorage.getItem(KEY);
   } catch {
-    return null;
+    return { state: 'unreadable' }; // the browser blocks storage
   }
+
+  if (raw === null || raw === '') return { state: 'missing' };
+
+  try {
+    const docs = JSON.parse(raw);
+    if (Array.isArray(docs)) return { state: 'ok', docs };
+  } catch {
+    // falls through to "unreadable"
+  }
+
+  try {
+    if (localStorage.getItem(BACKUP_KEY) === null) localStorage.setItem(BACKUP_KEY, raw);
+  } catch {
+    // nothing more can be done
+  }
+  return { state: 'unreadable' };
+}
+
+export function loadDocs() {
+  const found = inspectDocs();
+  return found.state === 'ok' ? found.docs : null;
 }
 
 export function saveDocs(docs) {
