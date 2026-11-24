@@ -255,3 +255,55 @@
 .wo-chip-menu button:hover {
   background: #e3edff;
 }
+
+/* Row / column menu */
+.wo-sheet-menu {
+  position: fixed;
+  z-index: 9000;
+  min-width: 220px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid #c9d3ea;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(20, 30, 60, 0.22);
+}
+
+.wo-sheet-menu-item {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1f2a44;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wo-sheet-menu-item:hover:not(:disabled),
+.wo-sheet-menu-item:focus-visible { background: #eef3ff; outline: none; }
+.wo-sheet-menu-item.danger { color: #b42318; }
+.wo-sheet-menu-item.danger:hover:not(:disabled),
+.wo-sheet-menu-item.danger:focus-visible { background: #fdf0ee; }
+.wo-sheet-menu-item:disabled { color: #9aa1b2; cursor: default; }
+.wo-sheet-menu-divider { height: 1px; margin: 5px 4px; background: #e3e8f2; }
+
+.wo-sheet-actions {
+  margin-left: auto;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid #c9d3ea;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2a44;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wo-sheet-actions:hover { background: #eef3ff; }
+.wo-sheet-actions:focus-visible { outline: 2px solid #0646b5; outline-offset: 2px; }

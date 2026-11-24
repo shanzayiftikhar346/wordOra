@@ -52,7 +52,7 @@ const Cell = memo(function Cell({
 
 function SpreadsheetGrid({
   sheet, sel, anchor, setSel, setAnchor,
-  draft, editingInCell, setDraft, startEdit, commit, cancel, containerRef
+  draft, editingInCell, setDraft, startEdit, commit, cancel, containerRef, onMenu
 }) {
   const dragging = useRef(false);
 
@@ -98,6 +98,41 @@ function SpreadsheetGrid({
   const onDoubleClick = (e) => {
     const hit = cellFromEvent(e);
     if (hit) startEdit();
+  };
+
+  /* ---- whole rows / columns / sheet (click a header) ---- */
+  const selectLine = (kind, index, extend) => {
+    if (draft !== null) commit(null);
+    if (kind === 'col') {
+      if (extend) setSel({ r: 0, c: index });
+      else { setAnchor({ r: sheet.rows - 1, c: index }); setSel({ r: 0, c: index }); }
+    } else if (kind === 'row') {
+      if (extend) setSel({ r: index, c: 0 });
+      else { setAnchor({ r: index, c: sheet.cols - 1 }); setSel({ r: index, c: 0 }); }
+    } else {
+      setAnchor({ r: sheet.rows - 1, c: sheet.cols - 1 });
+      setSel({ r: 0, c: 0 });
+    }
+    if (containerRef.current) containerRef.current.focus();
+  };
+
+  /* ---- right-click: the menu of row / column actions ---- */
+  const onContextMenu = (e) => {
+    if (!onMenu || (e.target.tagName === 'INPUT')) return; // leave the browser menu for the cell editor
+    e.preventDefault();
+
+    const cell = cellFromEvent(e);
+    const head = e.target.closest && e.target.closest('th[data-head]');
+    const inRangeNow = (r, c) => r >= r1 && r <= r2 && c >= c1 && c <= c2;
+
+    if (cell && !inRangeNow(cell.r, cell.c)) select(cell.r, cell.c, false);
+    else if (head) {
+      const kind = head.dataset.head;
+      const index = Number(head.dataset.index);
+      const inside = kind === 'row' ? index >= r1 && index <= r2 : index >= c1 && index <= c2;
+      if (!inside) selectLine(kind, index, false);
+    }
+    onMenu({ x: e.clientX, y: e.clientY });
   };
 
   /* ---- keyboard (focus is on the scroll container) ---- */
@@ -251,6 +286,7 @@ const onEditKey = (e) => {
       onCopy={onCopy}
       onCut={onCut}
       onPaste={onPaste}
+      onContextMenu={onContextMenu}
     >
       <table className="wo-grid">
         <colgroup>
@@ -262,9 +298,20 @@ const onEditKey = (e) => {
 
         <thead>
           <tr>
-            <th className="wo-corner" />
+            <th
+              className="wo-corner"
+              title="Select all"
+              data-head="all"
+              onMouseDown={(e) => e.button === 0 && selectLine('all')}
+            />
             {cols.map((c) => (
-              <th key={c} className={'wo-colhead' + (c >= c1 && c <= c2 ? ' hl' : '')}>
+              <th
+                key={c}
+                className={'wo-colhead' + (c >= c1 && c <= c2 ? ' hl' : '')}
+                data-head="col"
+                data-index={c}
+                onMouseDown={(e) => e.button === 0 && selectLine('col', c, e.shiftKey)}
+              >
                 {colToName(c)}
                 <span className="wo-rs wo-rs-col" onMouseDown={(e) => startResize(e, 'col', c)} />
               </th>
@@ -275,7 +322,12 @@ const onEditKey = (e) => {
         <tbody onMouseDown={onMouseDown} onMouseOver={onMouseOver} onDoubleClick={onDoubleClick}>
           {rows.map((r) => (
             <tr key={r} style={{ height: sheet.rowHeights[r] || DEFAULT_ROW_HEIGHT }}>
-              <th className={'wo-rowhead' + (r >= r1 && r <= r2 ? ' hl' : '')}>
+              <th
+                className={'wo-rowhead' + (r >= r1 && r <= r2 ? ' hl' : '')}
+                data-head="row"
+                data-index={r}
+                onMouseDown={(e) => e.button === 0 && selectLine('row', r, e.shiftKey)}
+              >
                 {r + 1}
                 <span className="wo-rs wo-rs-row" onMouseDown={(e) => startResize(e, 'row', r)} />
               </th>

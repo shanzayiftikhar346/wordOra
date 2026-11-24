@@ -6,6 +6,12 @@
 // This manager mirrors it at runtime so the grid, the #refs and the editor stay in sync.
 
 import { createCalculator } from './formulaEngine.js';
+import {
+  insertLines as insertLinesOp,
+  deleteLines as deleteLinesOp,
+  sortBlock as sortBlockOp,
+  changeLineSizes
+} from './sheetOps.js';
 
 export const MAX_ROWS = 200;
 export const MAX_COLS = 52;
@@ -181,6 +187,81 @@ class CellReferenceManager {
   setRowHeight(id, row, px) {
     const s = this.sheets.get(id);
     if (s) { s.rowHeights[row] = clamp(Math.round(px), 20, 300); this.changed(); }
+  }
+
+  // Inserts `count` rows or columns (axis "row" | "col") before `index`. Formulas, row heights
+  // and column widths move with the cells. Throws an Error with a readable message if the
+  // sheet would become too large. Answers with how many were really inserted.
+  insertLines(id, axis, index, count = 1) {
+    const s = this.sheets.get(id);
+    if (!s) return 0;
+    const next = insertLinesOp(s, axis, index, count, { rows: MAX_ROWS, cols: MAX_COLS });
+    return this.#applyLines(s, next, axis, index);
+  }
+
+  // Deletes `count` rows or columns starting at `index`. Formulas that used a deleted cell show #REF!.
+  // Answers with how many were really deleted (a negative number).
+  deleteLines(id, axis, index, count = 1) {
+    const s = this.sheets.get(id);
+    if (!s) return 0;
+    const next = deleteLinesOp(s, axis, index, count);
+    return this.#applyLines(s, next, axis, index);
+  }
+
+  #applyLines(sheet, next, axis, index) {
+    const key = axis === 'row' ? 'rows' : 'cols';
+    const delta = next[key] - sheet[key];
+    const sizes = axis === 'row' ? 'rowHeights' : 'colWidths';
+
+    sheet[key] = next[key];
+    sheet.cells = next.cells;
+    sheet[sizes] = changeLineSizes(sheet[sizes], index, delta);
+    this.changed();
+    return delta;
+  }
+
+  // Whether any cell in rows / columns index .. index+count-1 has something in it
+  linesHaveData(id, axis, index, count = 1) {
+    const s = this.sheets.get(id);
+    if (!s) return false;
+    return Object.entries(s.cells).some(([addr, raw]) => {
+      const at = parseAddress(addr);
+      return at && raw !== '' && at[axis] >= index && at[axis] < index + count;
+    });
+  }
+
+  // The last row and column that have something in them (-1 when the sheet is empty)
+  usedExtent(id) {
+    const s = this.sheets.get(id);
+    let row = -1;
+    let col = -1;
+    if (s) {
+      for (const [addr, raw] of Object.entries(s.cells)) {
+        const at = parseAddress(addr);
+        if (!at || raw === '') continue;
+        row = Math.max(row, at.row);
+        col = Math.max(col, at.col);
+      }
+    }
+    return { row, col };
+  }
+
+  // Sorts whole rows of block { top, bottom, left, right } by column keyCol.
+  sortBlock(id, block, keyCol, ascending = true) {
+    const s = this.sheets.get(id);
+    if (!s) return;
+    const result = sortBlockOp(s, block, keyCol, ascending);
+
+    const heights = { ...s.rowHeights };
+    result.order.forEach((oldRow, i) => {
+      const target = block.top + i;
+      if (s.rowHeights[oldRow] !== undefined) heights[target] = s.rowHeights[oldRow];
+      else delete heights[target];
+    });
+
+    s.cells = result.cells;
+    s.rowHeights = heights;
+    this.changed();
   }
 
   rename(id, name) {
