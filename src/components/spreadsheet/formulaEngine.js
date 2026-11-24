@@ -20,13 +20,13 @@ const fail = (code) => new FormulaError(code);
 
 /* ---------------- addresses ---------------- */
 
-function nameToCol(name) {
+export function nameToCol(name) {
   let n = 0;
   for (const ch of name.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
   return n - 1;
 }
 
-function colToName(index) {
+export function colToName(index) {
   let n = index + 1;
   let s = '';
   while (n > 0) {
@@ -64,6 +64,15 @@ export function tokenize(src) {
   const tokens = [];
   let last = 0;
   while (last < src.length) {
+    // "#REF!" is what a formula contains after a cell it used was deleted
+    const rest = src.slice(last);
+    const lead = rest.length - rest.trimStart().length;
+    if (rest.startsWith('#REF!', lead)) {
+      tokens.push({ t: 'err', v: '#REF!' });
+      last += lead + 5;
+      continue;
+    }
+
     TOKEN.lastIndex = last;
     const m = TOKEN.exec(src);
     if (!m || TOKEN.lastIndex === last) throw fail('#ERR!');
@@ -154,6 +163,7 @@ export function parseFormula(src) {
     if (t.t === 'num') return { type: 'num', v: t.v };
     if (t.t === 'str') return { type: 'str', v: t.v };
     if (t.t === 'bool') return { type: 'bool', v: t.v };
+    if (t.t === 'err') throw fail(t.v);
     if (t.t === 'ref') {
       const a = parseCell(t.v);
       if (!a) throw fail('#REF!');
