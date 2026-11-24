@@ -1,7 +1,7 @@
 // PageNumberMenu.jsx — popup for Insert > Page Number.
 // Everything it does goes through the shared page-design store, so the number appears on
 // every page, updates by itself and is saved with the document.
-import { pageDesignStore, patchDesign, PAGE_NUMBER_FORMATS, useDesignValue } from './pageDesign';
+import { patchDesign, PAGE_NUMBER_FORMATS, useDesignValue } from './pageDesign';
 import { MenuList, MenuItem, MenuSeparator } from '../tabFeatures/Modal';
 
 const POSITIONS = [
@@ -54,5 +54,3 @@ export default function PageNumberMenu({ close }) {
     </MenuList>
   );
 }
-
-export { pageDesignStore };

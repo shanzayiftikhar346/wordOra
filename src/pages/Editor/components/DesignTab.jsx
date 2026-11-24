@@ -2,7 +2,7 @@ import { useState } from 'react';
 import RibbonButton from '../ribbon/RibbonButton';
 import { RibbonGroup } from '../ribbon/RibbonLayout';
 import { RibbonGallery, GalleryItem } from '../ribbon/RibbonGallery';
-import { PALETTE } from '../ribbon/ColorButton';
+import { PALETTE } from '../ribbon/colorPalette';
 import Modal, { MenuList, MenuItem, MenuSeparator } from '../../../components/tabFeatures/Modal';
 import {
   pageDesignStore,

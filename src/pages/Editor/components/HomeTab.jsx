@@ -1,6 +1,6 @@
 
 import { notify } from '../../../utils/notify';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Quill from 'quill';
 
 import RibbonButton from '../ribbon/RibbonButton';
@@ -69,6 +69,26 @@ const PARAGRAPH_SPACINGS = [
 
 const BORDER_LINE = '1px solid #000000';
 
+function ActionMenu({ items, onPick, close }) {
+  return (
+    <>
+      {items.map(([name, value]) => (
+        <button
+          key={name}
+          type="button"
+          className="wo-menu-item"
+          onClick={() => {
+            onPick(value);
+            close();
+          }}
+        >
+          {name}
+        </button>
+      ))}
+    </>
+  );
+}
+
 function HomeTab({ quill, openFindDialog }) {
   // Formats of the selected text
   const [formats, setFormats] = useState({});
@@ -78,7 +98,8 @@ function HomeTab({ quill, openFindDialog }) {
 
   // Format painter and formatting marks
   const [painterOn, setPainterOn] = useState(false);
-  const [marksOn, setMarksOn] = useState(false);
+  const [, setMarksRevision] = useState(0);
+  const marksOn = Boolean(quill?.root?.classList.contains('show-marks'));
 
   // Highlight menu and highlighter mode
   const [highlightMenu, setHighlightMenu] = useState(null);
@@ -185,13 +206,6 @@ function HomeTab({ quill, openFindDialog }) {
     quill.on('text-change', onChange);
 
     return () => quill.off('text-change', onChange);
-  }, [quill]);
-
-  // Read formatting marks state
-  useEffect(() => {
-    if (quill) {
-      setMarksOn(quill.root.classList.contains('show-marks'));
-    }
   }, [quill]);
 
   // Format painter
@@ -510,7 +524,7 @@ function HomeTab({ quill, openFindDialog }) {
 
   // Move cursor to the end of highlighted text and clear
   // the highlight format for newly typed text
-  const endHighlight = (end) => {
+  const endHighlight = useCallback((end) => {
     if (!quill) return;
 
     quill.focus();
@@ -522,8 +536,8 @@ function HomeTab({ quill, openFindDialog }) {
       length: 0
     };
 
-    refreshFormats();
-  };
+    setFormats(quill.getFormat(end, 0));
+  }, [quill]);
 
   const applyHighlight = (value) => {
     if (!quill) return;
@@ -640,7 +654,7 @@ function HomeTab({ quill, openFindDialog }) {
       quill.root.removeEventListener('mouseup', onMouseUp);
       document.removeEventListener('keydown', onKey);
     };
-  }, [quill, highlightMode]);
+  }, [quill, highlightMode, endHighlight]);
 
   // ---------- Paragraph ----------
 
@@ -680,10 +694,10 @@ function HomeTab({ quill, openFindDialog }) {
   const toggleMarks = () => {
     if (!quill) return;
 
-    const next = !marksOn;
+    const next = !quill.root.classList.contains('show-marks');
 
     quill.root.classList.toggle('show-marks', next);
-    setMarksOn(next);
+    setMarksRevision((revision) => revision + 1);
   };
 
   // Apply paragraph-level formats
@@ -746,25 +760,6 @@ function HomeTab({ quill, openFindDialog }) {
       formatParagraphs(kind, BORDER_LINE);
     }
   };
-
-  // Reusable popup menu
-  const menuOf = (items, onPick) => (close) => (
-    <>
-      {items.map(([name, value]) => (
-        <button
-          key={name}
-          type="button"
-          className="wo-menu-item"
-          onClick={() => {
-            onPick(value);
-            close();
-          }}
-        >
-          {name}
-        </button>
-      ))}
-    </>
-  );
 
   // ---------- Styles ----------
 
@@ -940,7 +935,9 @@ function HomeTab({ quill, openFindDialog }) {
             <RibbonButton
               icon="sparkles"
               label="Text Effects"
-              popup={menuOf(TEXT_EFFECTS, applyTextEffect)}
+              popup={(close) => (
+                <ActionMenu items={TEXT_EFFECTS} onPick={applyTextEffect} close={close} />
+              )}
             />
 
             {/* Highlight */}
@@ -1003,17 +1000,21 @@ function HomeTab({ quill, openFindDialog }) {
             <RibbonButton
               icon="multilevel"
               label="Multilevel List"
-              popup={menuOf(
-                [
-                  ['Numbered levels (1. a. i.)', 'ordered'],
-                  ['Bulleted levels', 'bullet'],
-                  ['Next level (indent)', '+1'],
-                  ['Previous level (outdent)', '-1']
-                ],
-                (value) =>
-                  value === '+1' || value === '-1'
-                    ? changeIndent(value)
-                    : formatParagraphs('list', value)
+              popup={(close) => (
+                <ActionMenu
+                  items={[
+                    ['Numbered levels (1. a. i.)', 'ordered'],
+                    ['Bulleted levels', 'bullet'],
+                    ['Next level (indent)', '+1'],
+                    ['Previous level (outdent)', '-1']
+                  ]}
+                  onPick={(value) =>
+                    value === '+1' || value === '-1'
+                      ? changeIndent(value)
+                      : formatParagraphs('list', value)
+                  }
+                  close={close}
+                />
               )}
             />
 
@@ -1101,9 +1102,12 @@ function HomeTab({ quill, openFindDialog }) {
             <RibbonButton
               icon="parspacing"
               label="Paragraph Spacing"
-              popup={menuOf(
-                PARAGRAPH_SPACINGS,
-                (value) => formatParagraphs('spaceafter', value)
+              popup={(close) => (
+                <ActionMenu
+                  items={PARAGRAPH_SPACINGS}
+                  onPick={(value) => formatParagraphs('spaceafter', value)}
+                  close={close}
+                />
               )}
             />
 
@@ -1119,14 +1123,17 @@ function HomeTab({ quill, openFindDialog }) {
             <RibbonButton
               icon="grid"
               label="Borders"
-              popup={menuOf(
-                [
-                  ['Bottom Border', 'borderbottom'],
-                  ['Top Border', 'bordertop'],
-                  ['All Borders', 'border'],
-                  ['No Border', false]
-                ],
-                applyBorder
+              popup={(close) => (
+                <ActionMenu
+                  items={[
+                    ['Bottom Border', 'borderbottom'],
+                    ['Top Border', 'bordertop'],
+                    ['All Borders', 'border'],
+                    ['No Border', false]
+                  ]}
+                  onPick={applyBorder}
+                  close={close}
+                />
               )}
             />
           </RibbonRow>

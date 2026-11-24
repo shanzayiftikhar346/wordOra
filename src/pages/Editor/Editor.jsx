@@ -252,14 +252,28 @@ function Editor() {
   const creatingBlank = useRef(false);  // a new blank document is being made
 
   // Page setup (Layout tab): size, orientation, margins. Saved per document.
-  const [pageSetup, setPageSetup] = useState(DEFAULT_PAGE_SETUP);
+  const [pageSetupState, setPageSetupState] = useState(() => ({
+    documentId: id,
+    value: id ? loadPageSetup(id) : DEFAULT_PAGE_SETUP
+  }));
+  const pageSetup = pageSetupState.documentId === id
+    ? pageSetupState.value
+    : (id ? loadPageSetup(id) : DEFAULT_PAGE_SETUP);
   const pageDims = getPageDims(pageSetup);
   const { width: PAGE_WIDTH, height: PAGE_HEIGHT, margin: PAGE_MARGIN } = pageDims;
   // Page design (header/footer, page numbers, theme, page color, border, watermark)
   const design = useStore(pageDesignStore);
   const insets = getPageInsets(design, PAGE_MARGIN);
-  const dimsRef = useRef(pageDims);
-  dimsRef.current = { ...pageDims, top: insets.top, bottom: insets.bottom };
+  const dimsRef = useRef({ ...pageDims, top: insets.top, bottom: insets.bottom });
+  useEffect(() => {
+    dimsRef.current = {
+      width: PAGE_WIDTH,
+      height: PAGE_HEIGHT,
+      margin: PAGE_MARGIN,
+      top: insets.top,
+      bottom: insets.bottom
+    };
+  }, [PAGE_WIDTH, PAGE_HEIGHT, PAGE_MARGIN, insets.top, insets.bottom]);
   const loadingRef = useRef(false); // true while a document is being loaded
   const layoutRef = useRef(null); // the pagination function created with the editor
 
@@ -414,6 +428,11 @@ function Editor() {
     return saveChain.current;
   };
 
+  const saveDocumentRef = useRef(saveDocument);
+  useEffect(() => {
+    saveDocumentRef.current = saveDocument;
+  });
+
   // Rename: the new name is shown at once and saved in the background
   const renameDocument = (title) => {
     const clean = title.trim() || 'Untitled document';
@@ -447,7 +466,7 @@ function Editor() {
     if (!autoSave || edits === 0 || conflict) return;
 
     const timer = setTimeout(
-      () => saveDocument({ autosave: true }),
+      () => saveDocumentRef.current({ autosave: true }),
       1000
     );
 
@@ -839,13 +858,10 @@ function Editor() {
   // PAGE SETUP (Layout tab)
   // --------------------------------------------------
 
-  // load the saved page setup of this document
-  useEffect(() => {
-    if (id) setPageSetup(loadPageSetup(id));
-  }, [id]);
-
+  // Page setup is derived from the active document id, so switching documents
+  // does not need a synchronous state update inside an effect.
   const changePageSetup = (next) => {
-    setPageSetup(next);
+    setPageSetupState({ documentId: id, value: next });
     if (id) savePageSetup(id, next);
   };
 
@@ -916,6 +932,11 @@ function Editor() {
       loadingRef.current = false;
     }, 0);
   };
+
+  const showDocumentRef = useRef(showDocument);
+  useEffect(() => {
+    showDocumentRef.current = showDocument;
+  });
 
   // "Keep my version": save my text over the newer one
   const keepMyVersion = () => {
@@ -1008,7 +1029,7 @@ function Editor() {
           return;
         }
 
-        showDocument(found);
+        showDocumentRef.current(found);
         documentStore.touch(id);
       } catch (error) {
         if (cancelled) return;
@@ -1026,7 +1047,7 @@ function Editor() {
     return () => {
       cancelled = true;
     };
-  }, [quill, id]);
+  }, [quill, id, navigate]);
 
   // --------------------------------------------------
   // FIND / REPLACE / GO TO
