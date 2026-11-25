@@ -1,7 +1,8 @@
 {
-  "name": "word-clone",
+  "name": "wordora",
   "private": true,
   "version": "0.0.0",
+  "description": "WordOra: a document and spreadsheet editor for the browser",
   "type": "module",
   "scripts": {
     "dev": "vite",

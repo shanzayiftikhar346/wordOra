@@ -1059,6 +1059,14 @@ function Editor() {
     setFindDialog(mode);
   };
 
+  // The browser tab shows the document name
+  useEffect(() => {
+    document.title = (documentName ? documentName + ' - ' : '') + 'WordOra';
+    return () => {
+      document.title = 'WordOra';
+    };
+  }, [documentName]);
+
   // Online / offline, for the save status next to the title
   useEffect(() => {
     const goOnline = () => {

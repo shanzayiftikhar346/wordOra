@@ -24,3 +24,11 @@ dist-ssr
 *.sw?
 .wordora-install/
 .backup-before-api-*/
+
+# Secrets: never commit real environment files
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
