@@ -2,18 +2,18 @@ import { useState } from 'react';
 import { Search, Bell, Plus } from 'lucide-react';
 import { getSettings } from '../../../services/settingsService';
 
-const starterNotifications = [
-  { id: 1, text: 'Welcome to WordOra! Create your first document from a template.', read: false },
-  { id: 2, text: 'Tip: star a document to find it quickly under Starred.', read: false },
-  { id: 3, text: 'Deleted documents stay in Trash until you empty it.', read: true },
+// Short tips. These are not notifications about your account or documents, so there is no
+// "unread" count; they can be turned off in Settings (Show tips).
+const tips = [
+  'Create your first document from a template, or start a spreadsheet from the row below it.',
+  'Star a document to find it quickly under Starred.',
+  'Deleted documents stay in Trash until you empty it.',
+  'Guest documents are stored in this browser only. Sign in to keep them in your account.',
 ];
 
 function Header({ session, query, onQuery, onNew }) {
   const [open, setOpen] = useState(false);
-  const [notes, setNotes] = useState(() =>
-    getSettings().showTips ? starterNotifications : []
-  );
-  const unread = notes.filter((n) => !n.read).length;
+  const [showTips] = useState(() => getSettings().showTips);
 
   const name = session ? session.fullName || session.username : '';
 
@@ -39,30 +39,26 @@ function Header({ session, query, onQuery, onNew }) {
           <button
             className="dash-icon-btn"
             onClick={() => setOpen(!open)}
-            aria-label="Notifications"
+            aria-label="Tips"
+            title="Tips"
+            aria-expanded={open}
           >
             <Bell size={20} />
-            {unread > 0 && <span className="dash-badge">{unread}</span>}
           </button>
 
           {open && (
             <div className="dash-popover">
               <div className="dash-popover-head">
-                <strong>Notifications</strong>
-                <button
-                  className="dash-link"
-                  onClick={() => setNotes(notes.map((n) => ({ ...n, read: true })))}
-                >
-                  Mark all as read
-                </button>
+                <strong>Tips</strong>
               </div>
-              {notes.map((n) => (
-                <p key={n.id} className={`dash-note ${n.read ? '' : 'unread'}`}>
-                  {n.text}
-                </p>
-              ))}
-              {notes.length === 0 && (
-                <p className="dash-note">You're all caught up.</p>
+              {showTips &&
+                tips.map((text) => (
+                  <p key={text} className="dash-note">
+                    {text}
+                  </p>
+                ))}
+              {!showTips && (
+                <p className="dash-note">Tips are turned off. You can turn them on in Settings.</p>
               )}
             </div>
           )}

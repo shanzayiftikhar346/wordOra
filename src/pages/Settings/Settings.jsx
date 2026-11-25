@@ -255,11 +255,11 @@ function Settings() {
               <p className="st-sub">Changes are saved automatically.</p>
 
               <Row
-                title="Show tips in the notification bell"
-                hint="The bell in the dashboard header."
+                title="Show tips on the dashboard"
+                hint="The Tips menu (bell icon) in the dashboard header."
               >
                 <Toggle
-                  label="Show tips in the notification bell"
+                  label="Show tips on the dashboard"
                   checked={settings.showTips}
                   onChange={(value) => update({ showTips: value })}
                 />
