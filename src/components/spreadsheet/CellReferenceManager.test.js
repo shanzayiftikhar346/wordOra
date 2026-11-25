@@ -276,3 +276,49 @@ test('import replaces the contents; the sheet never gets smaller; formats and fi
   assert.equal(s.live().rows, 200);
   assert.equal(s.live().cols, 52);
 });
+
+/* ---------------- size and place in the page ---------------- */
+
+test('setSize keeps the cells, formats and sizes of rows and columns untouched', () => {
+  const s = newSheet({ A1: '1', A2: '=A1+1' });
+  manager.formatRange(s.id, range(0, 0, 0, 0), { b: true });
+  manager.setColWidth(s.id, 0, 140);
+  manager.setRowHeight(s.id, 1, 50);
+  manager.setSize(s.id, { width: 480, height: 300, offsetX: 20, offsetY: 8 });
+  const sheet = s.live();
+  assert.deepEqual([sheet.width, sheet.height, sheet.offsetX, sheet.offsetY], [480, 300, 20, 8]);
+  assert.deepEqual(sheet.cells, { A1: '1', A2: '=A1+1' });
+  assert.equal(sheet.formats.A1.b, true);
+  assert.equal(sheet.colWidths[0], 140);
+  assert.equal(sheet.rowHeights[1], 50);
+  assert.equal(s.show('A2'), '2');
+});
+
+test('setSize only keeps sensible numbers; null goes back to automatic', () => {
+  const s = newSheet({});
+  manager.setSize(s.id, { width: 10, height: 99999, offsetX: -5, offsetY: 'x' });
+  assert.deepEqual([s.live().width, s.live().height, s.live().offsetX, s.live().offsetY], [260, 4000, 0, null]);
+  manager.setSize(s.id, { width: null, height: null, offsetX: null, offsetY: null });
+  assert.deepEqual([s.live().width, s.live().height, s.live().offsetX, s.live().offsetY], [null, null, null, null]);
+});
+
+test('a sheet saved before sizes existed opens with automatic size', () => {
+  const live = manager.claim({ id: 'old-' + n++, rows: 4, cols: 4, cells: { A1: 'x' } }, { isConnected: true });
+  assert.deepEqual([live.width, live.height, live.offsetX, live.offsetY], [null, null, null, null]);
+});
+
+test('the size survives save and reopen, and a damaged size is cleaned', () => {
+  const s = newSheet({ A1: 'x' });
+  manager.setSize(s.id, { width: 500, height: 320, offsetX: 40, offsetY: 0 });
+  const editor = fakeEditor(s.id);
+  manager.syncDom(editor.root);
+  const text = editor.nodes[0].getAttribute('data-wo-sheet');
+  const reopened = manager.claim(manager.readDom({ getAttribute: () => text }), { isConnected: true });
+  assert.deepEqual([reopened.width, reopened.height, reopened.offsetX, reopened.offsetY], [500, 320, 40, 0]);
+
+  const tampered = manager.claim(
+    { id: 'bad-' + n++, rows: 3, cols: 3, cells: {}, width: '999', height: { a: 1 }, offsetX: 1e12, offsetY: -1 },
+    { isConnected: true }
+  );
+  assert.deepEqual([tampered.width, tampered.height, tampered.offsetX, tampered.offsetY], [null, null, 4000, 0]);
+});

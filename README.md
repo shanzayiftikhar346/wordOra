@@ -20,7 +20,8 @@ offers to import the guest documents of that browser.
 - **Documents:** rich text editing (Quill 2), ribbon tabs, tables, images, lists, page setup,
   headers and footers, find and replace, and autosave with a status next to the title.
 - **Spreadsheets** inside a document: formulas, cell formatting and number formats, inserting
-  and deleting rows and columns, sorting, filtering, CSV import and export, and ready-made
+  and deleting rows and columns, sorting, filtering, CSV import and export, resizing by
+  dragging its edges and corners (click its frame to select it), and ready-made
   templates (budget, expenses, attendance, grades, invoice, project tracker, inventory, sales).
 - **File menu:** New, Open, Save, Save As (a copy in WordOra, or a download to your computer),
   Version history, Share, Export (DOCX, PDF), Print, Account.

@@ -16,6 +16,7 @@ import {
   rowsHiddenByFilter
 } from './sheetOps.js';
 import { formatDisplay, mergeFormat, isPlain, MAX_FORMAT_CELLS } from './cellFormat.js';
+import { cleanSize } from './sheetSize.js';
 
 export const SHEET_ATTRIBUTE = 'data-wo-sheet';
 const MAX_CELL_TEXT = 5000; // longest text in one cell
@@ -72,7 +73,11 @@ export function createSheet(rows, cols, name = '') {
     colWidths: {}, // { colIndex: px }
     rowHeights: {}, // { rowIndex: px }
     formats: {}, // { "B2": { b: true, numFmt: "currency" } }, see cellFormat.js
-    filter: null // { col, top, bottom, allowed: [text], hidden: [row] } while rows are filtered
+    filter: null, // { col, top, bottom, allowed: [text], hidden: [row] } while rows are filtered
+    width: null, // size and place in the document page, set by dragging; null = automatic
+    height: null,
+    offsetX: null,
+    offsetY: null
   };
 }
 
@@ -106,6 +111,9 @@ function normalize(s) {
     if (clean) formats[addr] = clean;
   }
   out.formats = formats;
+
+  // size and place in the page (sheetSize.js): only sensible numbers are kept
+  Object.assign(out, cleanSize(out));
 
   // the filter: kept only if it is complete and inside the sheet
   const f = out.filter;
@@ -312,6 +320,15 @@ class CellReferenceManager {
     s.formats = reorderKeys(s.formats, block, result.order);
     s.filter = null;
     s.rowHeights = heights;
+    this.changed();
+  }
+
+  // Sets the size and place of the sheet in the document page: { width, height, offsetX, offsetY }.
+  // null means automatic. Only numbers that make sense are kept (see cleanSize).
+  setSize(id, size) {
+    const s = this.sheets.get(id);
+    if (!s) return;
+    Object.assign(s, cleanSize(size));
     this.changed();
   }
 

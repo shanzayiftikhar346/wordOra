@@ -7,6 +7,8 @@ import SpreadsheetGrid from './SpreadsheetGrid';
 import SheetContextMenu from './SheetContextMenu';
 import SheetFormatBar from './SheetFormatBar';
 import SheetFilterPanel from './SheetFilterPanel';
+import SheetResizeHandles from './SheetResizeHandles';
+import useSheetResize from './useSheetResize';
 import { filterValues, toCsv, csvToSheet } from './sheetOps';
 import { saveTextFile } from '../../utils/saveTextFile';
 import { notify } from '../../utils/notify';
@@ -27,6 +29,17 @@ function Spreadsheet({ sheetId }) {
   const [menu, setMenu] = useState(null); // { x, y, kind } while a menu is open: kind "rows" (default) or "data"
   const [panel, setPanel] = useState(null); // the filter panel, while it is open
   const fileInput = useRef(null);
+  const boxRef = useRef(null);
+  const resize = useSheetResize(
+    sheetId,
+    {
+      width: sheet ? sheet.width : null,
+      height: sheet ? sheet.height : null,
+      offsetX: sheet ? sheet.offsetX : null,
+      offsetY: sheet ? sheet.offsetY : null,
+    },
+    boxRef
+  );
 
   if (!sheet) return null;
 
@@ -256,7 +269,18 @@ function Spreadsheet({ sheetId }) {
   };
 
   return (
-    <div className="wo-sheet-box">
+    <div
+      ref={boxRef}
+      className={
+        'wo-sheet-box' +
+        (resize.selected ? ' object-selected' : '') +
+        (resize.hasHeight ? ' fixed-height' : '') +
+        (resize.dragging ? ' resizing' : '')
+      }
+      style={resize.style}
+      onPointerDown={resize.onBoxPointerDown}
+    >
+      {resize.selected && <SheetResizeHandles onStart={resize.startResize} />}
       <div className="wo-sheet-title">
         <input
           className="wo-sheet-name"

@@ -400,3 +400,141 @@
   .wo-filter-row { min-height: 40px; }
   .wo-filter-secondary, .wo-filter-primary { min-height: 40px; }
 }
+
+/* The spreadsheet is drawn like paper: always light, whatever the system theme is.
+   index.css says `color-scheme: light dark`, which makes the browser draw form controls with
+   LIGHT text when the system is dark. The cell editor has a white background, so what you typed
+   was white on white until the cell was committed. */
+.wo-sheet-box,
+.wo-sheet-menu,
+.wo-filter-panel {
+  color-scheme: light;
+}
+
+.wo-filter-panel input,
+.wo-filter-panel select {
+  color: #1f1f1f;
+}
+
+.wo-cell-input,
+.wo-fbar-input {
+  color: #1f1f1f;
+  caret-color: #1f1f1f;
+}
+
+/* ------------------------------------------------------------------ */
+/* Size and place of the spreadsheet in the page (drag the edges)      */
+/* ------------------------------------------------------------------ */
+
+/* "flow-root": the space above the box (set by the top handle) must not merge with the margins around it */
+.wo-sheet {
+  display: flow-root;
+}
+
+.wo-sheet-box {
+  position: relative;
+  box-sizing: border-box;
+  /* a few pixels of frame: this is what a click selects the whole spreadsheet with */
+  padding: 3px;
+  background: #fff;
+}
+
+/* a set height: the grid takes the space that is left and scrolls inside it */
+.wo-sheet-box.fixed-height {
+  display: flex;
+  flex-direction: column;
+}
+
+.wo-sheet-box.fixed-height > * {
+  flex: 0 0 auto;
+}
+
+.wo-sheet-box.fixed-height > .wo-sheet-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.wo-sheet-box.object-selected {
+  outline: 2px solid #0646b5;
+  outline-offset: 1px;
+}
+
+.wo-sheet-box.resizing {
+  user-select: none;
+}
+
+/* handles: thin strips on the edges, small squares on the corners */
+.wo-resize {
+  position: absolute;
+  z-index: 6;
+  touch-action: none;
+}
+
+.wo-resize-n,
+.wo-resize-s { left: 12px; right: 12px; height: 12px; cursor: ns-resize; }
+.wo-resize-n { top: -7px; }
+.wo-resize-s { bottom: -7px; }
+
+.wo-resize-e,
+.wo-resize-w { top: 12px; bottom: 12px; width: 12px; cursor: ew-resize; }
+.wo-resize-e { right: -7px; }
+.wo-resize-w { left: -7px; }
+
+.wo-resize-nw,
+.wo-resize-ne,
+.wo-resize-sw,
+.wo-resize-se {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #0646b5;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.wo-resize-nw { top: -8px; left: -8px; cursor: nwse-resize; }
+.wo-resize-se { bottom: -8px; right: -8px; cursor: nwse-resize; }
+.wo-resize-ne { top: -8px; right: -8px; cursor: nesw-resize; }
+.wo-resize-sw { bottom: -8px; left: -8px; cursor: nesw-resize; }
+
+/* a small mark in the middle of each edge, so the handles can be found */
+.wo-resize-n::after,
+.wo-resize-s::after,
+.wo-resize-e::after,
+.wo-resize-w::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  background: #0646b5;
+}
+
+.wo-resize-e::after,
+.wo-resize-w::after {
+  width: 6px;
+  height: 24px;
+}
+
+/* fingers: bigger targets */
+@media (pointer: coarse) {
+  .wo-resize-n,
+  .wo-resize-s { height: 24px; }
+  .wo-resize-n { top: -13px; }
+  .wo-resize-s { bottom: -13px; }
+  .wo-resize-e,
+  .wo-resize-w { width: 24px; }
+  .wo-resize-e { right: -13px; }
+  .wo-resize-w { left: -13px; }
+  .wo-resize-nw,
+  .wo-resize-ne,
+  .wo-resize-sw,
+  .wo-resize-se { width: 22px; height: 22px; }
+  .wo-resize-nw { top: -12px; left: -12px; }
+  .wo-resize-ne { top: -12px; right: -12px; }
+  .wo-resize-sw { bottom: -12px; left: -12px; }
+  .wo-resize-se { bottom: -12px; right: -12px; }
+}
