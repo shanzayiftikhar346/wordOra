@@ -4,6 +4,7 @@ import { documentStore } from '../../../../services/documentStore';
 import { htmlToText } from '../../../../utils/helpers';
 import { validateFileName, cleanFileName } from '../../../../utils/fileName';
 import { FORMATS, downloadFile } from '../../../../utils/fileExport';
+import { pageDesignStore, embedDesign } from '../../../../components/pageDesign/pageDesign';
 import BrowseDialog from '../BrowseDialog';
 
 const GROUPS = [
@@ -104,7 +105,9 @@ function SaveAsSection({ doc, getContent, leaveTo }) {
     }
 
     const copy = await documentStore
-      .duplicate(doc.id, { title, content: prepared.content })
+      // the copy keeps the page design (header / footer, page numbers, theme, page color,
+      // borders, watermark): it is saved inside the copy's content, exactly like a normal save
+      .duplicate(doc.id, { title, content: embedDesign(prepared.content, pageDesignStore.get()) })
       .catch(() => null);
     if (!copy) {
       setNotice({

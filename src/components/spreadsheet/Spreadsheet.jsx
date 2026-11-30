@@ -256,7 +256,13 @@ function Spreadsheet({ sheetId }) {
   };
 
   return (
-    <div className="wo-sheet-box">
+    <div
+      className="wo-sheet-box"
+      style={{
+        ...(sheet.width ? { width: sheet.width } : null),
+        ...(sheet.height ? { '--sheet-h': `${Math.max(60, sheet.height - 90)}px` } : null)
+      }}
+    >
       <div className="wo-sheet-title">
         <input
           className="wo-sheet-name"

@@ -1,0 +1,150 @@
+/* Selection frame, handles and drop line for pictures / tables / spreadsheets.
+   --inv = 1 / zoom, so handles keep the same size on screen at every zoom level. */
+
+.wo-objsel {
+  --inv: 1;
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: calc(1.5px * var(--inv)) solid #0646b5;
+}
+
+.wo-objh {
+  position: absolute;
+  width: calc(9px * var(--inv));
+  height: calc(9px * var(--inv));
+  margin: calc(-4.5px * var(--inv));
+  box-sizing: border-box;
+  background: #ffffff;
+  border: calc(1.5px * var(--inv)) solid #0646b5;
+  border-radius: 2px;
+  pointer-events: auto;
+}
+
+.wo-objh-nw { left: 0; top: 0; cursor: nwse-resize; }
+.wo-objh-n  { left: 50%; top: 0; cursor: ns-resize; }
+.wo-objh-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.wo-objh-e  { left: 100%; top: 50%; cursor: ew-resize; }
+.wo-objh-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.wo-objh-s  { left: 50%; top: 100%; cursor: ns-resize; }
+.wo-objh-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.wo-objh-w  { left: 0; top: 50%; cursor: ew-resize; }
+
+.wo-objgrip {
+  position: absolute;
+  left: calc(-1.5px * var(--inv));
+  top: calc(-22px * var(--inv));
+  width: calc(22px * var(--inv));
+  height: calc(20px * var(--inv));
+  line-height: calc(20px * var(--inv));
+  font-size: calc(14px * var(--inv));
+  text-align: center;
+  color: #ffffff;
+  background: #0646b5;
+  border-radius: 3px 3px 0 0;
+  cursor: move;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.wo-objbar {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px * var(--inv));
+  display: flex;
+  gap: calc(2px * var(--inv));
+  padding: calc(3px * var(--inv));
+  background: #ffffff;
+  border: calc(1px * var(--inv)) solid #d9dbe3;
+  border-radius: calc(6px * var(--inv));
+  box-shadow: 0 2px 8px rgba(30, 35, 60, 0.18);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.wo-objsel.bar-below .wo-objbar { bottom: auto; top: calc(100% + 8px * var(--inv)); }
+
+.wo-objbar button {
+  padding: calc(3px * var(--inv)) calc(8px * var(--inv));
+  font-size: calc(12px * var(--inv));
+  border: 0;
+  border-radius: calc(4px * var(--inv));
+  background: none;
+  color: #252b3b;
+  cursor: pointer;
+}
+
+.wo-objbar button:hover { background: #eeedff; color: #0646b5; }
+.wo-objbar button.on { background: #0646b5; color: #ffffff; }
+
+.wo-dropline {
+  position: absolute;
+  z-index: 7;
+  background: #0646b5;
+  pointer-events: none;
+}
+
+body.wo-dragging,
+body.wo-dragging * {
+  user-select: none !important;
+}
+
+.wo-linktip {
+  position: fixed;
+  z-index: 3000;
+  display: none;
+  max-width: 320px;
+  padding: 5px 9px;
+  font: 12px/1.3 Arial, sans-serif;
+  color: #ffffff;
+  background: #252b3b;
+  border-radius: 5px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+/* ---- pictures ---- */
+
+.document-page .ql-editor img {
+  height: auto;
+  cursor: default;
+}
+
+.document-page .ql-editor img[data-wrap="left"] { float: left; margin: 4px 14px 8px 0; }
+.document-page .ql-editor img[data-wrap="right"] { float: right; margin: 4px 0 8px 14px; }
+.document-page .ql-editor img[data-wrap="center"] { display: block; margin: 6px auto; }
+
+/* ---- tables: a table whose columns have been sized keeps exactly that width ---- */
+
+.document-page .ql-editor table:has(td[style*="width"]) { width: 1px; }
+.document-page .ql-editor table td { position: relative; box-sizing: border-box; }
+
+/* ---- links ---- */
+
+.document-page .ql-editor a { cursor: text; }
+
+/* ---- Insert > Pictures > Browse ---- */
+
+.wo-browse-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.wo-browse-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid #d9dbe3;
+  border-radius: 6px;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 11px;
+  color: #5b6275;
+}
+
+.wo-browse-item:hover { border-color: #0646b5; }
+.wo-browse-item img { width: 100%; height: 80px; object-fit: contain; background: #f4f5f9; }
+.wo-browse-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

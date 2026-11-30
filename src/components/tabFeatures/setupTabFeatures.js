@@ -4,10 +4,12 @@
 import { setupLayoutFeatures } from './layoutFeatures';
 import { setupMailingFeatures } from './mailingFeatures';
 import { setupReviewFeatures } from './reviewFeatures';
+import { setupObjectTools } from '../objectTools/objectTools';
 
 export function setupTabFeatures(quill) {
   if (!quill) return;
   setupLayoutFeatures(quill);
   setupMailingFeatures(quill);
   setupReviewFeatures(quill);
+  setupObjectTools(quill); // picture / table / spreadsheet resize + move, Ctrl+click links
 }

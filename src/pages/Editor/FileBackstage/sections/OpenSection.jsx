@@ -2,10 +2,17 @@ import { useState, useRef } from 'react';
 import { Search, Upload } from 'lucide-react';
 import { documentStore } from '../../../../services/documentStore';
 import { sanitizeHtml } from '../../../../utils/sanitizeHtml';
+import { notify } from '../../../../utils/notify';
+import {
+  convertDocx,
+  DOCX_MAX_BYTES,
+  IMAGE_BUDGET_ACCOUNT,
+  IMAGE_BUDGET_GUEST,
+} from '../../../../utils/docxImport';
 import { DocRow } from '../parts';
 import { useDocumentList } from '../useDocumentList';
 
-const SUPPORTED = ['txt', 'html', 'htm'];
+const SUPPORTED = ['txt', 'html', 'htm', 'docx'];
 const MAX_SIZE = 2 * 1024 * 1024;
 
 const escapeHtml = (text) =>
@@ -20,6 +27,7 @@ const textToHtml = (text) =>
 function OpenSection({ leaveTo }) {
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
+  const [importing, setImporting] = useState(false);
   const fileInput = useRef(null);
 
   const { docs: allDocs, status, error: loadError, reload, source } = useDocumentList();
@@ -31,6 +39,46 @@ function OpenSection({ leaveTo }) {
 
   const open = (id) => leaveTo(() => `/editor/${id}`);
 
+  const importDocx = async (file) => {
+    if (file.size > DOCX_MAX_BYTES) {
+      setError(`This file is larger than ${Math.round(DOCX_MAX_BYTES / 1024 / 1024)} MB.`);
+      return;
+    }
+    setImporting(true);
+    try {
+      const isGuest = documentStore.kind === 'local';
+      const { html, warnings } = await convertDocx(file, {
+        maxImageChars: isGuest ? IMAGE_BUDGET_GUEST : IMAGE_BUDGET_ACCOUNT,
+      });
+      const title = file.name.replace(/\.[^.]+$/, '');
+      const created = await documentStore.createFromImport({ title, content: html });
+
+      // A guest's browser storage can be full, and the store does not report that.
+      // Make sure the new document really exists before leaving this screen.
+      if (isGuest) {
+        const saved = await documentStore.get(created.id).catch(() => null);
+        if (!saved) {
+          setError(
+            'This document could not be stored in your browser (the storage may be full). ' +
+              'Sign in to import larger documents.'
+          );
+          return;
+        }
+      }
+
+      if (warnings.length > 0) notify(`Imported "${title}". ${warnings.join(' ')}`, 'info');
+      leaveTo(() => `/editor/${created.id}`);
+    } catch (err) {
+      setError(
+        err && (err.name === 'DocxImportError' || err.status)
+          ? err.message
+          : 'Could not import this file. Please try another one.'
+      );
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const handleFile = async (event) => {
     const file = event.target.files[0];
     event.target.value = '';
@@ -39,15 +87,21 @@ function OpenSection({ leaveTo }) {
 
     const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
     if (!SUPPORTED.includes(ext)) {
-      setError("This file type isn't supported yet. Please choose a .txt or .html file.");
+      setError("This file type isn't supported yet. Please choose a .docx, .txt or .html file.");
       return;
     }
     if (file.size === 0) {
       setError('This file is empty.');
       return;
     }
-    if (file.size > MAX_SIZE) {
+    if (ext !== 'docx' && file.size > MAX_SIZE) {
       setError('This file is larger than 2 MB.');
+      return;
+    }
+
+    // Word (.docx): converted, then saved as a NEW document. The open document is not touched.
+    if (ext === 'docx') {
+      await importDocx(file);
       return;
     }
 
@@ -85,13 +139,17 @@ function OpenSection({ leaveTo }) {
           />
         </div>
 
-        <button className="fb-button" onClick={() => fileInput.current.click()}>
-          <Upload size={16} /> Import from computer
+        <button
+          className="fb-button"
+          onClick={() => fileInput.current.click()}
+          disabled={importing}
+        >
+          <Upload size={16} /> {importing ? 'Importing…' : 'Import from computer'}
         </button>
         <input
           ref={fileInput}
           type="file"
-          accept=".txt,.html,.htm"
+          accept=".docx,.txt,.html,.htm"
           onChange={handleFile}
           hidden
         />
@@ -101,7 +159,7 @@ function OpenSection({ leaveTo }) {
         {source === 'local'
           ? 'These documents are stored in this browser only. Sign in to keep them in your account.'
           : 'These are the documents in your WordOra account.'}{' '}
-        Importing a file (.txt or .html, up to 2 MB) makes a new WordOra document; your original file is not changed.
+        Importing a file (.docx up to 15 MB, or .txt / .html up to 2 MB) makes a new WordOra document; your original file and the document you have open are not changed.
       </p>
       {error && (
         <p className="fb-error" role="alert">

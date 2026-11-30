@@ -15,7 +15,8 @@
     "test:sheetops": "node --test src/components/spreadsheet/sheetOps.test.js",
     "test:manager": "node --import ./scripts/register-extensionless.mjs --test src/components/spreadsheet/CellReferenceManager.test.js",
     "test:cellformat": "node --test src/components/spreadsheet/cellFormat.test.js",
-    "test:templates": "node --import ./scripts/register-extensionless.mjs --test src/pages/Dashboard/data/spreadsheetTemplates.test.js"
+    "test:templates": "node --import ./scripts/register-extensionless.mjs --test src/pages/Dashboard/data/spreadsheetTemplates.test.js",
+    "test:docximport": "node --import ./scripts/register-extensionless.mjs --test src/utils/docxImport.test.js"
   },
   "dependencies": {
     "docx": "^9.15.4",
@@ -25,7 +26,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-quill-new": "^3.8.3",
-    "react-router-dom": "^7.18.5"
+    "react-router-dom": "^7.18.5",
+    "mammoth": "^1.13.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -24,9 +24,13 @@ export async function buildPdf(html, fileName) {
       .wo-pdf h1{font-size:2em}.wo-pdf h2{font-size:1.5em}.wo-pdf h3{font-size:1.17em}
       .wo-pdf ul,.wo-pdf ol{padding-left:1.5em}
       .wo-pdf table{border-collapse:collapse}
-      .wo-pdf td,.wo-pdf th{border:1px solid #999;padding:4px}
+      .wo-pdf td,.wo-pdf th{box-sizing:border-box;border:1px solid #999;padding:4px}
+      .wo-pdf table:has(td[style*="width"]){width:1px;table-layout:fixed}
       .wo-pdf a{color:#0563c1;text-decoration:underline}
-      .wo-pdf img{max-width:100%}
+      .wo-pdf img{max-width:100%;height:auto}
+      .wo-pdf img[data-wrap="left"]{float:left;margin:4px 14px 8px 0}
+      .wo-pdf img[data-wrap="right"]{float:right;margin:4px 0 8px 14px}
+      .wo-pdf img[data-wrap="center"]{display:block;margin:6px auto}
     </style>
     <div class="wo-pdf">${html}</div>`;
   document.body.appendChild(holder);

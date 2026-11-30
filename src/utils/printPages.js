@@ -51,7 +51,12 @@ export function pageCss(design) {
 .wo-body h4,.wo-body h5,.wo-body h6{font-size:1em}
 .wo-body ul,.wo-body ol{padding-left:1.5em}
 .wo-body table{border-collapse:collapse;width:100%;table-layout:fixed}
-.wo-body td,.wo-body th{border:1px solid #8a8fa0;padding:6px 8px;vertical-align:top;word-wrap:break-word}
+.wo-body td,.wo-body th{box-sizing:border-box;border:1px solid #8a8fa0;padding:6px 8px;vertical-align:top;word-wrap:break-word}
+.wo-body table:has(td[style*="width"]){width:1px}
+.wo-body img{height:auto}
+.wo-body img[data-wrap="left"]{float:left;margin:4px 14px 8px 0}
+.wo-body img[data-wrap="right"]{float:right;margin:4px 0 8px 14px}
+.wo-body img[data-wrap="center"]{display:block;margin:6px auto}
 .wo-body img{max-width:100%}
 .wo-slice{overflow:hidden}
 .wo-pg{-webkit-print-color-adjust:exact;print-color-adjust:exact}

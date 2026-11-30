@@ -770,7 +770,14 @@
   width: 100%;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
 }
-/* Locked tabs (guests) */
+/* Hide the horizontal scrollbar only on the Insert tab */
+.wo-ribbon-body.insert-active {
+  scrollbar-width: none;
+}
+
+.wo-ribbon-body.insert-active::-webkit-scrollbar {
+  display: none;
+}/* Locked tabs (guests) */
 .wo-tab.locked {
   opacity: 0.55;
 }
@@ -779,3 +786,19 @@
   margin-left: 6px;
   vertical-align: -1px;
 }
+
+/* ---------- Ribbon overflow: wide tabs (Insert) scroll sideways instead of being cut off ---------- */
+
+.wo-ribbon-body {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.wo-panel {
+  flex: 1 0 auto;
+  min-width: min-content;
+}
+
+.wo-ribbon-body::-webkit-scrollbar { height: 8px; }
+.wo-ribbon-body::-webkit-scrollbar-thumb { background: #c9ccd8; border-radius: 4px; }

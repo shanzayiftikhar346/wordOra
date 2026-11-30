@@ -40,7 +40,7 @@ function Ribbon({
         canUseTab={canUseTab}
       />
 
-      <div className={`wo-ribbon-body${collapsed ? ' collapsed' : ''}`}>
+     <div className={`wo-ribbon-body${collapsed ? ' collapsed' : ''}${['Insert', 'Review'].includes(activeTab) ? ' insert-active' : ''}`}>
         <RibbonPanel key={activeTab}>{children}</RibbonPanel>
       </div>
 

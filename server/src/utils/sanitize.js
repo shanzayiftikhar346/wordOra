@@ -37,8 +37,9 @@ const ALLOWED_ATTRIBUTES = {
     'data-list', 'data-checked', 'data-wo-page-break',
     'data-wo-sheet', // the data of a spreadsheet inside a document (cells, formulas, formats)
   ],
+  div: ['data-wo-design'],
   a: ['href', 'name', 'target', 'rel'],
-  img: ['src', 'alt', 'title', 'width', 'height'],
+  img: ['src', 'alt', 'title', 'width', 'height', 'data-wrap'],
   ol: ['start', 'type', 'reversed'],
   li: ['value'],
   td: ['colspan', 'rowspan', 'align', 'valign'],

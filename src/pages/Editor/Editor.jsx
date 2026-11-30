@@ -69,10 +69,16 @@ import {
 } from '../../components/tabFeatures/layoutFeatures';
 import { setupTabFeatures } from '../../components/tabFeatures/setupTabFeatures';
 
+import '../../components/objectTools/WoImage';
+import '../../components/objectTools/tableFormats';
+import '../../components/objectTools/objectTools.css';
+import { insertPictureFile, IMAGE_TYPES } from '../../utils/imageUtils';
 import PageChrome from '../../components/pageDesign/PageChrome';
 import {
   pageDesignStore,
   loadDesign,
+  embedDesign,
+  extractDesign,
   getPageInsets
 } from '../../components/pageDesign/pageDesign';
 import { applyDesignToEditor, appearanceKey } from '../../components/pageDesign/designTheme';
@@ -386,7 +392,7 @@ function Editor() {
     try {
       const updated = await documentStore.saveContent(id, {
         title: nameRef.current,
-        content: getContent(),
+        content: embedDesign(getContent(), pageDesignStore.get()),
         autosave,
         baseModifiedAt: lastModifiedRef.current,
         force: forceNext.current
@@ -666,6 +672,18 @@ function Editor() {
       placeholder: 'Start writing your document here...',
       modules: {
         toolbar: false,
+        // Pasted / dropped picture files: shrink them and give them a sensible size
+        // (Quill's default would insert the full-size picture)
+        uploader: {
+          mimetypes: IMAGE_TYPES,
+          handler(range, files) {
+            const target = this.quill;
+            target.setSelection(range, 'silent');
+            Array.from(files).forEach((file) => {
+              insertPictureFile(target, file).catch((err) => notify(err.message));
+            });
+          }
+        },
         // Quill 2 table module. Insert > Table (InsertTab.jsx) calls
         // quill.getModule('table').insertTable(rows, cols); without this line that
         // module is not created and the "Tables need the Quill table module" error shows.
@@ -920,9 +938,12 @@ function Editor() {
     loadingRef.current = true;
 
     applyEditorDefaults(quill);
-    loadDesign(found.pageDesign);
+    // the page design (header / footer, page numbers, theme, page color, border, watermark)
+    // is saved inside the document HTML; take it out before the text is shown
+    const stored = extractDesign(found.content);
+    loadDesign(stored.design || found.pageDesign);
 
-    quill.clipboard.dangerouslyPasteHTML(found.content);
+    quill.clipboard.dangerouslyPasteHTML(stored.html);
 
     quill.history.clear();
 
