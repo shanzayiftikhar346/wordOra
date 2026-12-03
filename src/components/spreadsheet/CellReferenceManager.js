@@ -64,19 +64,17 @@ function newId() {
 }
 
 export function createSheet(rows, cols, name = '') {
-  return {
+    return {
     id: newId(),
     name,
     rows: clamp(parseInt(rows, 10) || 1, 1, MAX_ROWS),
     cols: clamp(parseInt(cols, 10) || 1, 1, MAX_COLS),
-    cells: {}, // { "C1": "19", "D1": "=C1*2" }  (raw input)
-    colWidths: {}, // { colIndex: px }
-    rowHeights: {}, // { rowIndex: px }
-    width: 0, // size of the whole spreadsheet in the page (0 = automatic)
-    height: 0,
-    formats: {}, // { "B2": { b: true, numFmt: "currency" } }, see cellFormat.js
-    filter: null, // { col, top, bottom, allowed: [text], hidden: [row] } while rows are filtered
-    width: null, // size and place in the document page, set by dragging; null = automatic
+    cells: {},
+    colWidths: {},
+    rowHeights: {},
+    formats: {},
+    filter: null,
+    width: null,
     height: null,
     offsetX: null,
     offsetY: null
@@ -92,9 +90,13 @@ function normalize(s) {
   out.cells = out.cells && typeof out.cells === 'object' ? out.cells : {};
   out.colWidths = out.colWidths || {};
   out.rowHeights = out.rowHeights || {};
-  out.width = clamp(parseInt(out.width, 10) || 0, 0, 2000);
-  out.height = clamp(parseInt(out.height, 10) || 0, 0, 2000);
+out.width = out.width == null
+  ? null
+  : cleanSize({ width: out.width }).width;
 
+out.height = out.height == null
+  ? null
+  : cleanSize({ height: out.height }).height;
   // A sheet can come from a saved document, which anyone could have edited by hand. Keep only
   // what makes sense: real addresses inside the sheet, text or numbers in cells, valid formats.
   const cells = {};

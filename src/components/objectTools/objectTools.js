@@ -640,16 +640,24 @@ export function setupObjectTools(quill) {
 
     // select the object again at its new place
     setTimeout(() => {
-      let el = null;
-      if (obj.kind === 'image') el = quill.getLeaf(at)[0]?.domNode;
-      else {
+  const el = obj.kind === 'image'
+    ? quill.getLeaf(at)[0]?.domNode
+    : (() => {
         const line = quill.getLine(at)[0];
-        el = line && line.domNode && (obj.kind === 'table' ? line.domNode.closest('table') : line.domNode);
-      }
-      lastSig = '';
-      if (el && el.isConnected) { sel = null; select(obj.kind, el); }
-      else deselect();
-    }, 0);
+        return line && line.domNode &&
+          (obj.kind === 'table'
+            ? line.domNode.closest('table')
+            : line.domNode);
+      })();
+
+  lastSig = '';
+  if (el && el.isConnected) {
+    sel = null;
+    select(obj.kind, el);
+  } else {
+    deselect();
+  }
+}, 0);
   };
 
   /* ===== shared mouse plumbing ===== */

@@ -4,7 +4,9 @@ import { apiRequest } from '../../services/apiClient';
 import { toExportHtml } from '../../utils/quillHtml';
 import { formatDate } from '../../utils/helpers';
 import { extractDesign } from '../../components/pageDesign/pageDesign';
-import SharedPages, { buildSharedPages } from './SharedPages';
+// import SharedPages, { buildSharedPages } from './SharedPages';
+import SharedPages from './SharedPages';
+import { buildSharedPages } from './sharedPagesUtils';
 import './SharedDocument.css';
 
 // A read-only page for a document that its owner shared by link: /shared/:token
