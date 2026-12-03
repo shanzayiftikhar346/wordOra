@@ -97,6 +97,44 @@ export function loadDesign(raw) {
 }
 
 // Change one group of settings, e.g. patchDesign('border', { color: '#ff0000' })
+// ---- saving with the document ----
+// The server stores a document as text (title + HTML), so the page design travels inside the
+// saved HTML as one hidden element. It is added when saving and taken out again (before Quill
+// sees the HTML) when a document is opened, so it never shows up in the text.
+
+const DESIGN_ATTR = 'data-wo-design';
+
+export function embedDesign(html, design) {
+  try {
+    const value = encodeURIComponent(JSON.stringify(design));
+    return `${html || ''}<div ${DESIGN_ATTR}="${value}" style="display:none"></div>`;
+  } catch {
+    return html || '';
+  }
+}
+
+// -> { html, design }  (design is null when the document has none)
+export function extractDesign(html) {
+  const text = String(html || '');
+  if (!text.includes(DESIGN_ATTR)) return { html: text, design: null };
+
+  try {
+    const parsed = new DOMParser().parseFromString(text, 'text/html');
+    let design = null;
+    parsed.body.querySelectorAll(`[${DESIGN_ATTR}]`).forEach((node) => {
+      try {
+        design = JSON.parse(decodeURIComponent(node.getAttribute(DESIGN_ATTR)));
+      } catch {
+        // a damaged copy is ignored: the document opens with the default design
+      }
+      node.remove();
+    });
+    return { html: parsed.body.innerHTML, design };
+  } catch {
+    return { html: text, design: null };
+  }
+}
+
 export function patchDesign(group, patch) {
   pageDesignStore.set((st) => ({
     [group]: { ...st[group], ...patch }

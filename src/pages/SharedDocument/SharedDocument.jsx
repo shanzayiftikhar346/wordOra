@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom';
 import { apiRequest } from '../../services/apiClient';
 import { toExportHtml } from '../../utils/quillHtml';
 import { formatDate } from '../../utils/helpers';
+import { extractDesign } from '../../components/pageDesign/pageDesign';
+import SharedPages, { buildSharedPages } from './SharedPages';
 import './SharedDocument.css';
 
 // A read-only page for a document that its owner shared by link: /shared/:token
@@ -31,6 +33,14 @@ function SharedDocument() {
   // Turns the editor's classes into plain styles, so the text looks the same here
   const html = useMemo(() => (doc ? toExportHtml(doc.content) : ''), [doc]);
 
+  // If the owner's page design came with the document (it is saved inside the content), show
+  // the document as real pages with that design. Otherwise (or if that fails) the plain view.
+  const pagination = useMemo(() => {
+    if (!doc) return null;
+    const stored = extractDesign(doc.content);
+    return stored.design ? buildSharedPages(stored.html, stored.design, doc.page) : null;
+  }, [doc]);
+
   return (
     <div className="sd-root">
       <header className="sd-header">
@@ -56,7 +66,13 @@ function SharedDocument() {
       {state.status === 'ready' && doc && (
         <main className="sd-main">
           <div className="sd-title">{doc.title}</div>
-          <article className="sd-sheet" dangerouslySetInnerHTML={{ __html: html }} />
+          {pagination ? (
+            <div className="sd-pages-wrap">
+              <SharedPages pagination={pagination} />
+            </div>
+          ) : (
+            <article className="sd-sheet" dangerouslySetInnerHTML={{ __html: html }} />
+          )}
           <p className="sd-foot">
             {doc.ownerName ? `Shared by ${doc.ownerName} · ` : ''}
             Last updated {formatDate(doc.modifiedAt)} ·{' '}

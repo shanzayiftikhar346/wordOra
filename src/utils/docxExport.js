@@ -1,7 +1,7 @@
 import {
   Document, Packer, Paragraph, TextRun, HeadingLevel, ExternalHyperlink,
   Table, TableRow, TableCell, AlignmentType, LevelFormat, UnderlineType,
-  ShadingType, BorderStyle,
+  ShadingType, BorderStyle, ImageRun,
 } from 'docx';
 import { getSettings, FONT_OPTIONS } from '../services/settingsService';
 
@@ -25,6 +25,92 @@ const BLOCK_TAGS = new Set([
   'p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'ul', 'ol', 'li', 'table', 'blockquote', 'pre', 'hr',
 ]);
+
+// ---- pictures ----------------------------------------------------------------------------
+// Word needs the picture bytes, so every <img> that holds a picture (data:image/...) is decoded
+// once, before the document is built. PNG and JPEG are copied as they are; GIF / WebP are
+// redrawn as PNG (first frame). A picture that cannot be read is left out - the rest of the
+// document is still exported. Pictures that are only a web address (http...) are left out too:
+// the browser may not be allowed to download them.
+
+const MAX_PICTURE_WIDTH = 600; // px: the text width of an A4 page with normal margins
+let pictureMap = new Map(); // <img> element -> { data, type, width, height }
+
+function dataUrlBytes(src) {
+  const match = /^data:(image\/(?:png|jpe?g|gif|webp));base64,([A-Za-z0-9+/=\s]+)$/i.exec(src || '');
+  if (!match) return null;
+  try {
+    const binary = atob(match[2].replace(/\s+/g, ''));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return { mime: match[1].toLowerCase().replace('jpg', 'jpeg'), bytes };
+  } catch {
+    return null;
+  }
+}
+
+function loadPicture(src) {
+  return new Promise((resolve) => {
+    const image = new window.Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+}
+
+async function readPicture(img) {
+  const parsed = dataUrlBytes(img.getAttribute('src'));
+  if (!parsed || parsed.bytes.length === 0) return null;
+
+  const image = await loadPicture(img.getAttribute('src'));
+  if (!image || !image.naturalWidth || !image.naturalHeight) return null;
+
+  let { bytes } = parsed;
+  let type = parsed.mime === 'image/png' ? 'png' : 'jpg';
+
+  if (parsed.mime === 'image/gif' || parsed.mime === 'image/webp') {
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    const again = dataUrlBytes(canvas.toDataURL('image/png'));
+    if (!again) return null;
+    bytes = again.bytes;
+    type = 'png';
+  }
+
+  // the size chosen in the editor (width attribute); the height follows the picture's own
+  // proportions so it can never be stretched
+  const wanted = parseInt(img.getAttribute('width'), 10);
+  let width = wanted > 0 ? wanted : image.naturalWidth;
+  width = Math.max(8, Math.min(width, MAX_PICTURE_WIDTH));
+  const height = Math.max(8, Math.round((image.naturalHeight * width) / image.naturalWidth));
+
+  return { data: bytes, type, width, height };
+}
+
+async function preparePictures(root) {
+  const map = new Map();
+  for (const img of Array.from(root.querySelectorAll('img'))) {
+    try {
+      const info = await readPicture(img);
+      if (info) map.set(img, info);
+    } catch {
+      // unreadable picture: skipped
+    }
+  }
+  return map;
+}
+
+function pictureRun(img) {
+  const info = pictureMap.get(img);
+  if (!info) return null;
+  return new ImageRun({
+    type: info.type,
+    data: info.data,
+    transformation: { width: info.width, height: info.height },
+  });
+}
 
 const colorContext = document.createElement('canvas').getContext('2d');
 
@@ -124,7 +210,11 @@ function runsOf(node, format = {}) {
       out.push(new TextRun({ break: 1 }));
       return;
     }
-    if (tag === 'img') return;
+    if (tag === 'img') {
+      const run = pictureRun(child);
+      if (run) out.push(run);
+      return;
+    }
     if (BLOCK_TAGS.has(tag)) {
       out.push(...runsOf(child, format));
       return;
@@ -240,6 +330,9 @@ function blocksOf(parent, ctx) {
       out.push(...listOf(child, 0, ctx));
     } else if (tag === 'table') {
       out.push(tableOf(child, ctx));
+    } else if (tag === 'img') {
+      const run = pictureRun(child);
+      if (run) out.push(new Paragraph({ children: [run] }));
     } else if (tag === 'hr') {
       out.push(
         new Paragraph({
@@ -270,6 +363,7 @@ function blocksOf(parent, ctx) {
 export async function buildDocxBlob(html) {
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   const ctx = { counter: 0, numbering: [numberingConfig('bullets', false)] };
+  pictureMap = await preparePictures(parsed.body);
 
   let children = blocksOf(parsed.body, ctx);
   if (children.length === 0) children = [new Paragraph({})];

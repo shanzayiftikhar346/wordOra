@@ -1,6 +1,8 @@
 
 
 import { notify } from '../../../utils/notify';
+import { insertPictureFile, insertPictureSrc, collectDocumentPictures, IMAGE_TYPES } from '../../../utils/imageUtils';
+import { documentStore } from '../../../services/documentStore';
 import { useState, useRef, useEffect } from 'react';
 import Quill from 'quill';
 import RibbonButton from '../ribbon/RibbonButton';
@@ -24,16 +26,13 @@ import {
 
 // Shared header / footer / page numbers
 import { hfUiStore } from '../../../components/pageDesign/pageDesign';
-import { MenuList, MenuItem, MenuSeparator } from '../../../components/tabFeatures/Modal';
+import Modal, { MenuList, MenuItem, MenuSeparator } from '../../../components/tabFeatures/Modal';
 import PageNumberMenu from '../../../components/pageDesign/PageNumberMenu';
 
 // CSS
 import '../../../components/spreadsheet/spreadsheet.css';
 import '../../../components/insertFeatures/insertFeatures.css';
 
-const MAX_IMAGE_WIDTH = 600;
-const MAX_IMAGE_CHARS = 900000;
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 const SYMBOLS = [
   '©', '®', '™', '§', '¶', '†', '‡', '•', '…', '–', '—', '°',
@@ -56,66 +55,6 @@ function normalizeUrl(raw) {
   return `https://${url}`;
 }
 
-function loadImage(file) {
-  return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file);
-    const img = new window.Image();
-
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(img);
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('Could not read the picture.'));
-    };
-
-    img.src = objectUrl;
-  });
-}
-
-async function compressImage(file) {
-  const img = await loadImage(file);
-  const isPng = file.type === 'image/png';
-
-  let width = Math.min(img.naturalWidth, MAX_IMAGE_WIDTH);
-  let dataUrl = '';
-
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const height = Math.max(
-      1,
-      Math.round((img.naturalHeight * width) / img.naturalWidth)
-    );
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-
-    const ctx = canvas.getContext('2d');
-
-    const asPng = isPng && attempt < 2;
-
-    if (!asPng) {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, width, height);
-    }
-
-    ctx.drawImage(img, 0, 0, width, height);
-
-    dataUrl = canvas.toDataURL(
-      asPng ? 'image/png' : 'image/jpeg',
-      0.8
-    );
-
-    if (dataUrl.length <= MAX_IMAGE_CHARS || width <= 200) break;
-
-    width = Math.round(width * 0.8);
-  }
-
-  return dataUrl;
-}
-
 function InsertTab({ quill }) {
   const fileRef = useRef(null);
 
@@ -125,6 +64,7 @@ function InsertTab({ quill }) {
   // which new dialog is open: 'spreadsheet' | 'table' | 'bookmark' | 'crossref' |
   // 'smartart' | 'wordart' | 'video' | null
   const [dialog, setDialog] = useState(null);
+  const [browse, setBrowse] = useState({ loading: false, items: [], error: '' });
 
   // Hook the spreadsheet / #reference logic and the extra Insert features into this editor
   useEffect(() => {
@@ -382,47 +322,82 @@ function InsertTab({ quill }) {
 
   // ---------- Pictures ----------
 
+  // Option 1: This Device - opens the computer's file picker
   const choosePicture = () => {
     if (!quill) return;
 
-    quill.getSelection(true);
+    quill.getSelection(true); // remember where the picture goes
     fileRef.current.click();
   };
 
   const onPictureChosen = async (e) => {
     const file = e.target.files[0];
 
-    e.target.value = '';
+    e.target.value = ''; // so choosing the same file again still works
 
-    if (!file || !quill) return;
-
-    if (!file.type.startsWith('image/')) {
-      notify('Please choose a picture file (PNG, JPG, GIF or WebP).');
-      return;
-    }
-
-    if (file.size > MAX_FILE_BYTES) {
-      notify('This picture is larger than 10 MB. Please choose a smaller one.');
-      return;
-    }
+    if (!file || !quill) return; // the picker was cancelled
 
     setBusy(true);
 
     try {
-      const dataUrl = await compressImage(file);
-      const range = quill.getSelection(true);
-
-      if (range.length > 0) {
-        quill.deleteText(range.index, range.length, 'user');
-      }
-
-      quill.insertEmbed(range.index, 'image', dataUrl, 'user');
-      quill.setSelection(range.index + 1, 0);
-    } catch {
-      notify('Could not insert this picture.');
+      await insertPictureFile(quill, file);
+    } catch (err) {
+      notify((err && err.message) || 'Could not insert this picture.');
     }
 
     setBusy(false);
+  };
+
+  // Option 2: Browse - pictures already used in the person's WordOra documents
+  // (works for guests and signed-in users: it reads through the document store)
+  const openBrowse = () => {
+    if (!quill) return;
+
+    quill.getSelection(true);
+    setBrowse({ loading: true, items: [], error: '' });
+    setDialog('browse');
+
+    (async () => {
+      try {
+        const list = (await documentStore.list()) || [];
+        const docs = [];
+
+        // the open document first, then the most recently changed ones
+        const open = { title: 'This document', content: quill.root.innerHTML };
+        docs.push(open);
+
+        const ordered = list.filter((d) => d && !d.trashed).slice(0, 12);
+
+        for (const meta of ordered) {
+          let content = meta.content;
+          if (typeof content !== 'string') {
+            const full = await documentStore.get(meta.id);
+            content = full && full.content;
+          }
+          docs.push({ title: meta.title, content });
+        }
+
+        setBrowse({ loading: false, items: collectDocumentPictures(docs), error: '' });
+      } catch (err) {
+        setBrowse({
+          loading: false,
+          items: collectDocumentPictures([{ title: 'This document', content: quill.root.innerHTML }]),
+          error: (err && err.message) || 'Could not read your other documents.'
+        });
+      }
+    })();
+  };
+
+  const insertBrowsed = (item) => {
+    if (!quill) return;
+
+    setDialog(null);
+
+    try {
+      insertPictureSrc(quill, item.src, item.width || 320);
+    } catch {
+      notify('Could not insert this picture.');
+    }
   };
 
   // ---------- Link ----------
@@ -621,7 +596,16 @@ function InsertTab({ quill }) {
           label={busy ? 'Working...' : 'Pictures'}
           tip="Insert a picture"
           loading={busy}
-          onClick={choosePicture}
+          popup={(close) => (
+            <MenuList>
+              <MenuItem hint="PNG, JPG, GIF, WebP" onClick={() => { close(); choosePicture(); }}>
+                This Device…
+              </MenuItem>
+              <MenuItem hint="From your documents" onClick={() => { close(); openBrowse(); }}>
+                Browse…
+              </MenuItem>
+            </MenuList>
+          )}
         />
 
         <RibbonCol>
@@ -864,7 +848,7 @@ function InsertTab({ quill }) {
       <input
         ref={fileRef}
         type="file"
-        accept="image/*"
+        accept={IMAGE_TYPES.join(',') + ',.png,.jpg,.jpeg,.gif,.webp'}
         className="hidden-file"
         style={{ display: 'none' }}
         onChange={onPictureChosen}
@@ -876,6 +860,60 @@ function InsertTab({ quill }) {
           onInsert={insertSpreadsheet}
           onClose={() => setDialog(null)}
         />
+      )}
+
+      {dialog === 'browse' && (
+        <Modal
+          title="Browse Pictures"
+          width={560}
+          onClose={() => setDialog(null)}
+          buttons={
+            <>
+              <button type="button" onClick={() => { setDialog(null); choosePicture(); }}>
+                This Device…
+              </button>
+              <button type="button" className="dialog-primary" onClick={() => setDialog(null)}>
+                Close
+              </button>
+            </>
+          }
+        >
+          {browse.loading ? (
+            <p style={{ margin: 0, fontSize: 13, color: '#5b6275' }}>Looking through your documents…</p>
+          ) : (
+            <>
+              {browse.error && (
+                <p style={{ margin: '0 0 10px', fontSize: 12, color: '#b00020' }}>{browse.error}</p>
+              )}
+              {browse.items.length === 0 ? (
+                <p style={{ margin: 0, fontSize: 13, color: '#5b6275' }}>
+                  No pictures were found in your WordOra documents yet. Insert one with
+                  &ldquo;This Device&rdquo; and it will appear here for reuse.
+                </p>
+              ) : (
+                <>
+                  <p style={{ margin: '0 0 10px', fontSize: 12, color: '#5b6275' }}>
+                    Pictures from your documents. Click one to insert it.
+                  </p>
+                  <div className="wo-browse-grid">
+                    {browse.items.map((item, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        className="wo-browse-item"
+                        title={`From \u201c${item.doc}\u201d`}
+                        onClick={() => insertBrowsed(item)}
+                      >
+                        <img src={item.src} alt="" />
+                        <span>{item.doc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </Modal>
       )}
 
       {dialog === 'table' && (

@@ -277,10 +277,18 @@ function Spreadsheet({ sheetId }) {
         (resize.hasHeight ? ' fixed-height' : '') +
         (resize.dragging ? ' resizing' : '')
       }
-      style={resize.style}
+      style={{
+        ...resize.style,
+        ...(sheet.width ? { width: sheet.width } : null),
+        ...(sheet.height
+          ? { '--sheet-h': `${Math.max(60, sheet.height - 90)}px` }
+          : null)
+      }}
       onPointerDown={resize.onBoxPointerDown}
     >
       {resize.selected && <SheetResizeHandles onStart={resize.startResize} />}
+
+
       <div className="wo-sheet-title">
         <input
           className="wo-sheet-name"
