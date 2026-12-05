@@ -235,3 +235,14 @@
     width: 140px;
   }
 }
+/* Phone: minimize and full screen mean little here. Close stays, and the bar uses safe areas. */
+@media (max-width: 600px) {
+  .tb-controls button:not(.tb-close) {
+    display: none;
+  }
+
+  .tb-bar {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+}
