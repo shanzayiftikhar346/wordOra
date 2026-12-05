@@ -3,6 +3,8 @@
   background: #f4f5f9;
   color: #2b2f3a;
   font-family: Arial, Helvetica, sans-serif;
+  /* index.css centers everything inside #root; a document reads left to right */
+  text-align: left;
 }
 
 .sd-header {
@@ -133,6 +135,26 @@
 @media (max-width: 700px) {
   .sd-sheet {
     padding: 28px 20px;
+    min-height: 0;
+  }
+
+  /* A wide table scrolls sideways instead of squeezing its columns */
+  .sd-sheet table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sd-sheet td,
+  .sd-sheet th {
+    min-width: 70px;
+    overflow-wrap: normal;
+  }
+
+  .sd-header {
+    padding: 0 12px;
   }
 }
 

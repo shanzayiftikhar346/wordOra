@@ -1621,3 +1621,240 @@ body {
   border: 0;
   line-height: 0;
 }
+
+/* ---------- 9. Responsive: phones, small tablets, short screens ---------- */
+
+/* 100vh is taller than the visible area on phones (the address bar); dvh is the visible part */
+.editor-container {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Let the document title use the room that is left in the top bar */
+@media (max-width: 900px) {
+  .navbar-left {
+    flex: 1 1 auto;
+  }
+
+  .document-title {
+    flex: 1 1 auto;
+    margin-left: 4px;
+  }
+
+  .document-title input {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 320px;
+  }
+}
+
+@media (max-width: 600px) {
+  .editor-navbar {
+    gap: 4px;
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+
+  .editor-brand {
+    margin-right: 0;
+  }
+
+  /* Finger-sized buttons */
+  .editor-navbar .icon-button,
+  .editor-navbar .profile-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Print is in the File menu, and keyboard shortcuts are not for touch screens */
+  .navbar-actions .icon-button[title^="Print"],
+  .navbar-actions .icon-button[aria-label="Keyboard shortcuts"] {
+    display: none;
+  }
+
+  /* Minimize and full screen mean little on a phone. Close stays. */
+  .window-controls {
+    margin-left: 2px;
+    padding-left: 2px;
+  }
+
+  .window-controls button:not(.close-button) {
+    display: none;
+  }
+
+  .window-controls button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .profile-dropdown {
+    right: -4px;
+    max-width: calc(100vw - 16px);
+  }
+
+  /* Status bar: keep each piece on one line */
+  .editor-statusbar {
+    gap: 8px;
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .editor-statusbar > span {
+    white-space: nowrap;
+  }
+
+  .zoom-control {
+    gap: 4px;
+  }
+
+  .zoom-control button {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* The logo is not needed here; the title matters more */
+  .editor-brand {
+    display: none;
+  }
+
+  /* The slider is too small to use. The - and + buttons and the percent stay. */
+  .zoom-control input[type="range"] {
+    display: none;
+  }
+
+  .editor-statusbar {
+    font-size: 10.5px;
+  }
+
+  .dialog {
+    padding: 18px 16px 14px;
+  }
+
+  .dialog-buttons {
+    flex-direction: column-reverse;
+  }
+
+  .dialog-buttons button {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  .minimized-bar {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+/* The navigation pane covers the page on a narrow screen instead of squeezing it */
+@media (max-width: 700px) {
+  .editor-workspace {
+    position: relative;
+  }
+
+  .nav-pane {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    max-width: 86vw;
+    box-shadow: 4px 0 18px rgba(30, 35, 60, 0.18);
+  }
+}
+
+/* A phone on its side: very little height, so give the page the room */
+@media (max-height: 500px) {
+  .editor-navbar {
+    height: 44px;
+  }
+
+  .ribbon-content {
+    min-height: 0;
+  }
+
+  .document-area {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+}
+
+/* Touch screens: bigger targets in the ribbon tabs */
+@media (pointer: coarse) {
+  .wo-tab {
+    min-height: 40px;
+  }
+}
+
+/* Find and Replace on a narrow screen: full width under the top bar, stacked fields,
+   buttons that wrap. (It can still be dragged on a large screen.) */
+@media (max-width: 700px) {
+  .fr-dialog {
+    left: 8px !important;
+    right: 8px;
+    top: 56px !important;
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+  }
+
+  .fr-titlebar {
+    cursor: default;
+  }
+
+  .fr-tabs button {
+    padding: 8px 12px;
+  }
+
+  .fr-panel {
+    min-height: 0;
+    padding: 16px 12px 8px;
+  }
+
+  .fr-field {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+
+  .fr-field > span {
+    width: auto;
+    text-align: left;
+  }
+
+  .fr-field input {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+  }
+
+  .fr-options {
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-left: 0;
+  }
+
+  .fr-message {
+    margin-left: 0;
+  }
+
+  .fr-buttons {
+    flex-wrap: wrap;
+  }
+
+  .fr-buttons button {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+    min-height: 38px;
+  }
+
+  .fr-spacer {
+    display: none;
+  }
+}

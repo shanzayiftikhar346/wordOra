@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from 'react';
+﻿import { useState, useRef, useEffect, useCallback } from 'react';
 import { notify } from '../../utils/notify';
 import { useNavigate, useParams } from 'react-router-dom';
 import Quill from 'quill';
@@ -170,7 +170,7 @@ Quill.register(PageBreakBlot, true);
 // come from getPageDims(pageSetup) inside the component. Only the gap between pages is fixed.
 const PAGE_GAP = 24;
 
-const MIN_ZOOM = 50;
+const MIN_ZOOM = 30;
 const MAX_ZOOM = 200;
 
 // --------------------------------------------------
@@ -209,7 +209,13 @@ function Editor() {
   const [currentPage, setCurrentPage] = useState(1);
 
   // Zoom
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoomState] = useState(100);
+  // Once the person picks a zoom themselves, we stop fitting the page to the screen for them
+  const zoomTouchedRef = useRef(false);
+  const setZoom = useCallback((value) => {
+    zoomTouchedRef.current = true;
+    setZoomState(value);
+  }, []);
 
   // AutoSave and document status
   const [autoSave, setAutoSave] = useState(
@@ -251,6 +257,7 @@ function Editor() {
   const editorRef = useRef(null);
   const quillCreated = useRef(false);
   const zoomRef = useRef(100);
+  const areaRef = useRef(null); // the scrolling area around the page
     const editsRef = useRef(0);           // how many edits were made so far
   const nameRef = useRef('');           // the newest document name
   const lastModifiedRef = useRef(null); // "modifiedAt" of the last version we loaded or saved
@@ -317,6 +324,30 @@ function Editor() {
   useEffect(() => {
     zoomRef.current = zoom;
   }, [zoom]);
+
+  // On a narrow screen (a phone, a small tablet) the page is wider than the screen, so zoom
+  // out to fit its width. This stops as soon as the person chooses a zoom themselves.
+  useEffect(() => {
+    const area = areaRef.current;
+    if (!area) return undefined;
+
+    const fit = () => {
+      if (zoomTouchedRef.current) return;
+      const style = window.getComputedStyle(area);
+      const room =
+        area.clientWidth -
+        parseFloat(style.paddingLeft || 0) -
+        parseFloat(style.paddingRight || 0);
+      const wanted = Math.floor(((room / PAGE_WIDTH) * 100) / 10) * 10;
+      setZoomState(Math.max(MIN_ZOOM, Math.min(100, wanted)));
+    };
+
+    fit();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(fit);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [PAGE_WIDTH]);
 
   useEffect(() => {
     editsRef.current = edits;
@@ -1506,7 +1537,7 @@ function Editor() {
             </Ribbon>
 
             {/* DOCUMENT CANVAS */}
-            <div className="document-area">
+            <div className="document-area" ref={areaRef}>
 
               <div
                 className="document-zoom"

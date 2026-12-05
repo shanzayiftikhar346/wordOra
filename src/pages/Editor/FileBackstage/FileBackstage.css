@@ -1191,3 +1191,16 @@
   font-weight: 600;
   color: #3b4660;
 }
+
+/* Phone: give document names the room. The date moves under the name. */
+@media (max-width: 600px) {
+  .fb-row {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+
+  .fb-row-date {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
