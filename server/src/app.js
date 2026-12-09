@@ -9,6 +9,8 @@ import authRoutes from './routes/authRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 import sharedRoutes from './routes/sharedRoutes.js';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 const app = express();
 
@@ -36,7 +38,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/shared', sharedRoutes);
-
+const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../dist');
+app.use(express.static(dist));
+app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(dist, 'index.html')));
 app.use(notFound);
 app.use(errorHandler);
 
