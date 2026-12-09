@@ -1,12 +1,15 @@
+
 {
   "name": "wordora",
   "private": true,
   "version": "0.0.0",
   "description": "WordOra: a document and spreadsheet editor for the browser",
   "type": "module",
+  "workspaces": ["server"],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "start": "npm --workspace server start",
     "lint": "eslint .",
     "preview": "vite preview",
     "test:formulas": "node --test src/components/spreadsheet/formulaEngine.test.js",
